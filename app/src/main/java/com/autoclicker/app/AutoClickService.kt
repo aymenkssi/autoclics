@@ -27,7 +27,8 @@ import kotlin.math.abs
  *  - affiche une ou plusieurs cibles numérotées et déplaçables + un panneau de contrôle
  *    par-dessus n'importe quelle appli
  *  - simule des touchers (dispatchGesture) sur chaque cible, à tour de rôle, au rythme choisi.
- * Version gratuite : 1 cible. Version Pro : jusqu'à 10 cibles, durée d'appui, minuterie.
+ * Version gratuite : 1 cible. Version Takbiss : jusqu'à 10 cibles, durée d'appui, minuterie,
+ * cycles clic / pause (durées fixes ou aléatoires) répétés jusqu'à l'appui sur ⏸.
  */
 class AutoClickService : AccessibilityService() {
 
@@ -57,6 +58,11 @@ class AutoClickService : AccessibilityService() {
     private var nextTarget = 0
     private var tickStart = 0L
     private var runStart = 0L
+
+    // Cycles clic / pause (Takbiss)
+    private var cycling = false
+    private var inPause = false
+    private var phaseEnd = 0L
 
     override fun onServiceConnected() {
         instance = this
@@ -164,7 +170,7 @@ class AutoClickService : AccessibilityService() {
     private fun onAddPoint() {
         if (running) { toast("Mettez en pause pour ajouter un point"); return }
         when {
-            !prefs.isPro -> toast("Plusieurs points : version Pro ⭐ (ouvrez Auto Clicker pour la débloquer)")
+            !prefs.isPro -> toast("Plusieurs points : version Takbiss ⭐ (ouvrez Auto Clicker pour la débloquer)")
             targets.size >= prefs.maxPoints -> toast("Maximum ${prefs.maxPoints} points")
             else -> { addTarget(); updateInfo() }
         }
@@ -227,6 +233,9 @@ class AutoClickService : AccessibilityService() {
         clicks = 0
         nextTarget = 0
         runStart = SystemClock.uptimeMillis()
+        cycling = prefs.cycleEnabled
+        inPause = false
+        if (cycling) phaseEnd = runStart + prefs.clickPhase.nextDurationMs()
         // Les cibles doivent laisser passer les touchers simulés vers l'appli dessous.
         setTargetsTouchable(false)
         playBtn.text = "⏸"
@@ -236,6 +245,7 @@ class AutoClickService : AccessibilityService() {
 
     private fun stopClicking() {
         running = false
+        inPause = false
         handler.removeCallbacksAndMessages(null)
         setTargetsTouchable(true)
         if (::playBtn.isInitialized) playBtn.text = "▶"
@@ -251,6 +261,22 @@ class AutoClickService : AccessibilityService() {
         val timer = prefs.timerMinutes
         if (timer > 0 && SystemClock.uptimeMillis() - runStart >= timer * 60_000L) {
             stopClicking(); toast("Minuterie terminée : $timer min"); return
+        }
+
+        // Cycles clic / pause : on change de phase quand la durée tirée est écoulée.
+        if (cycling) {
+            val now = SystemClock.uptimeMillis()
+            if (now >= phaseEnd) {
+                inPause = !inPause
+                phaseEnd = now + (if (inPause) prefs.pausePhase else prefs.clickPhase).nextDurationMs()
+                setTargetsDimmed(inPause)
+            }
+            if (inPause) {
+                updateInfo()
+                // Pendant la pause, on rafraîchit le compte à rebours chaque seconde.
+                handler.postDelayed(::tick, (phaseEnd - now).coerceIn(1L, 1000L))
+                return
+            }
         }
 
         if (prefs.onlyInTargetApp && currentForegroundPkg() != targetPkg) {
@@ -286,8 +312,11 @@ class AutoClickService : AccessibilityService() {
         if (max in 1..clicks) { stopClicking(); return }
         updateInfo()
         // On compense la durée du geste pour respecter le nombre de clics par minute.
-        val elapsed = SystemClock.uptimeMillis() - tickStart
-        handler.postDelayed(::tick, (prefs.intervalMs - elapsed).coerceAtLeast(0L))
+        val now = SystemClock.uptimeMillis()
+        var delay = (prefs.intervalMs - (now - tickStart)).coerceAtLeast(0L)
+        // En cycle, la pause doit commencer à l'heure prévue même si la vitesse est lente.
+        if (cycling && !inPause) delay = delay.coerceAtMost((phaseEnd - now).coerceAtLeast(0L))
+        handler.postDelayed(::tick, delay)
     }
 
     /** Boutons − / + : pas de 1 sous 10, de 10 sous 100, de 50 au-delà. */
@@ -306,7 +335,24 @@ class AutoClickService : AccessibilityService() {
         val max = prefs.maxClicks
         val total = if (max == 0) "∞" else max.toString()
         val points = if (targets.size > 1) " · ${targets.size} points" else ""
-        info.text = "$targetLabel\n${prefs.clicksPerMinute} clics/min$points\n$clicks / $total clics"
+        var text = "$targetLabel\n${prefs.clicksPerMinute} clics/min$points\n$clicks / $total clics"
+        if (running && cycling) {
+            val left = ((phaseEnd - SystemClock.uptimeMillis()).coerceAtLeast(0L) + 999) / 1000
+            text += if (inPause) "\n⏳ Pause : reprise dans ${formatSeconds(left)}"
+                    else "\n▶ Clic : pause dans ${formatSeconds(left)}"
+        }
+        info.text = text
+    }
+
+    private fun formatSeconds(s: Long): String = when {
+        s >= 3600 -> "%d h %02d min".format(s / 3600, (s % 3600) / 60)
+        s >= 60 -> "%d min %02d s".format(s / 60, s % 60)
+        else -> "$s s"
+    }
+
+    /** Pendant la pause d'un cycle, les cibles sont plus pâles. */
+    private fun setTargetsDimmed(dimmed: Boolean) {
+        for (t in targets) t.view.alpha = if (dimmed) 0.25f else 0.6f
     }
 
     // ------------------------------------------------------------------ helpers

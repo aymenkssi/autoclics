@@ -17,7 +17,7 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 
 /**
- * Achat unique « Pro » via Google Play Billing.
+ * Achat unique « Takbiss » (version payante) via Google Play Billing.
  *  - au démarrage : récupère le prix et revérifie les achats (restauration automatique)
  *  - buy() : ouvre la fenêtre de paiement Google Play
  * Le résultat est enregistré dans Prefs.isPro et signalé par onChanged().
@@ -93,7 +93,7 @@ class BillingManager(
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> handle(purchases.orEmpty(), fromQuery = false)
-            // Déjà acheté (ex. réinstallation) : on revérifie pour réactiver Pro.
+            // Déjà acheté (ex. réinstallation) : on revérifie pour réactiver Takbiss.
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refreshPurchases()
             else -> Unit
         }
@@ -112,7 +112,7 @@ class BillingManager(
                 ) { }
             }
         } else if (fromQuery) {
-            // La liste complète ne contient plus Pro : achat remboursé ou annulé.
+            // La liste complète ne contient plus Takbiss : achat remboursé ou annulé.
             prefs.isPro = false
         }
         main.post(onChanged)
