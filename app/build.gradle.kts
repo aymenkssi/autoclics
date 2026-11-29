@@ -3,13 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// AdMob (éditeur pub-7488746561313974, le même compte que les autres apps).
-// À remplir avec l'ID d'application et le bloc « Bannière bas » créés dans AdMob pour Auto Clicker.
-// Tant qu'ils sont vides, la release affiche les annonces de test (aucun revenu).
-val ADMOB_APP_ID = ""        // ex. ca-app-pub-7488746561313974~XXXXXXXXXX
-val ADMOB_BANNER_ID = ""     // ex. ca-app-pub-7488746561313974/XXXXXXXXXX
+// AdMob (éditeur pub-7488746561313974, le même compte que les autres apps), application AdMob « Takbiss ».
+// Un identifiant vide = la release affiche les annonces de TEST pour ce format (aucun revenu).
+val ADMOB_APP_ID = "ca-app-pub-7488746561313974~4983760483"
+val ADMOB_APP_OPEN_ID = "ca-app-pub-7488746561313974/8731433801"   // bloc « Ouverture d'application »
+val ADMOB_BANNER_ID = "ca-app-pub-7488746561313974/5646105468"     // bloc « Bannière »
 val ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 val ADMOB_TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
+val ADMOB_TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
 android {
     namespace = "com.autoclicker.app"
     compileSdk = 36
@@ -19,8 +20,8 @@ android {
         applicationId = "com.aymen.autoclics"   // définitif après le 1er envoi sur Google Play
         minSdk = 24          // dispatchGesture() existe depuis Android 7.0
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.1"
+        versionCode = 7
+        versionName = "2.2"
         // Achat intégré « Takbiss » (version payante ; produit unique à créer dans la Play Console avec cet ID).
         buildConfigField("String", "PRO_PRODUCT_ID", "\"autoclics_takbiss\"")
     }
@@ -30,10 +31,12 @@ android {
             // Les builds de développement affichent toujours les annonces de test de Google.
             manifestPlaceholders["admobAppId"] = ADMOB_TEST_APP_ID
             buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$ADMOB_TEST_BANNER_ID\"")
+            buildConfigField("String", "APP_OPEN_AD_UNIT_ID", "\"$ADMOB_TEST_APP_OPEN_ID\"")
         }
         release {
             manifestPlaceholders["admobAppId"] = ADMOB_APP_ID.ifEmpty { ADMOB_TEST_APP_ID }
             buildConfigField("String", "BANNER_AD_UNIT_ID", "\"${ADMOB_BANNER_ID.ifEmpty { ADMOB_TEST_BANNER_ID }}\"")
+            buildConfigField("String", "APP_OPEN_AD_UNIT_ID", "\"${ADMOB_APP_OPEN_ID.ifEmpty { ADMOB_TEST_APP_OPEN_ID }}\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

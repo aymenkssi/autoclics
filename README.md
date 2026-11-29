@@ -6,7 +6,7 @@ Simule des clics automatiques à l'endroit voulu, dans l'application de votre ch
 
 | | Gratuit | **Takbiss** (version payante, achat unique `autoclics_takbiss`) |
 |---|---|---|
-| Publicité | bannière AdMob en bas de l'écran principal | aucune |
+| Publicité | bannière AdMob en bas de l'écran principal + annonce d'ouverture au retour dans l'appli (max 1 / 10 min) | aucune |
 | Points de clic | 1 | jusqu'à 10, touchés à tour de rôle |
 | Clics par minute | 1 à 1200 | 1 à 1200 |
 | Durée d'appui | 40 ms | 10 ms à 5 s (appui long) |

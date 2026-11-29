@@ -194,6 +194,12 @@ class MainActivity : Activity() {
         loadApps()
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Version gratuite : annonce « ouverture d'application » au retour dans Auto Clicker (max 1 / 10 min).
+        ads.maybeShowAppOpen()
+    }
+
     override fun onResume() {
         super.onResume()
         val on = AutoClickService.instance != null
