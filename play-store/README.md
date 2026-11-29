@@ -118,7 +118,7 @@ L'interface de l'application est en français : la description anglaise le préc
 | Rubrique | Réponse |
 |---|---|
 | Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
-| Accès à l'application | **Toutes les fonctionnalités sont disponibles sans restriction** (pas de compte ; les options Pro s'achètent dans l'appli) |
+| Accès à l'application (« Sign in details ») | **Yes** (Takbiss Pro est un achat intégré) : voir ci-dessous |
 | Annonces | **Oui, mon application contient des annonces** |
 | Identifiant publicitaire | **Oui**, pour la **Publicité ou le marketing** |
 | Classification du contenu | Catégorie **Tous les autres types d'applications** ; **Non** à toutes les questions, sauf **achats numériques : Oui** |
@@ -127,6 +127,24 @@ L'interface de l'application est en français : la description anglaise le préc
 | Fonctionnalités financières | Aucune |
 | Sécurité des données | Voir ci-dessous |
 | API d'accessibilité | Voir ci-dessous |
+
+### Accès à l'application (« Sign in details »)
+
+Les vérificateurs de Google ne peuvent pas acheter : un **code d'accès** débloque Takbiss Pro sans achat
+(carte Takbiss Pro › **J'ai un code**). Le code n'est pas écrit dans ce dépôt public : seule son empreinte SHA-256
+est dans `MainActivity.kt` (`ACCESS_CODE_SHA256`, majuscules ignorées). Pour le changer :
+`printf '%s' "takbiss-review:nouveaucode" | sha256sum`, remplacer l'empreinte, puis mettre à jour le formulaire.
+
+**Is any part of your app restricted?** → **Yes** › **Add instructions** :
+- **Name** : `Takbiss Pro (paid features)` ; **Username / Password** : vides (pas de compte)
+- **Any other information** :
+
+```
+No account is needed. All free features are available without restriction.
+Takbiss Pro (one-time in-app purchase) unlocks: no ads, tap/pause cycles, up to 10 tap points, press duration and timer.
+To unlock Takbiss Pro without purchasing: on the main screen, in the "Takbiss Pro" card, tap "J'ai un code" and enter the code: <le code d'accès>
+The accessibility service must be enabled first: tap "Activer le service d'accessibilité", accept the dialog, then enable "Takbiss" in Android Settings > Accessibility.
+```
 
 ### Sécurité des données
 

@@ -50,8 +50,16 @@ class Prefs(context: Context) {
      * à chaque ouverture de l'application (BillingManager).
      */
     var isPro: Boolean
-        get() = sp.getBoolean("pro", false) || (BuildConfig.DEBUG && debugTakbiss)
+        get() = sp.getBoolean("pro", false) || codeUnlocked || (BuildConfig.DEBUG && debugTakbiss)
         set(v) = sp.edit().putBoolean("pro", v).apply()
+
+    /**
+     * Takbiss Pro débloqué avec le code d'accès (vérificateurs de Google Play, qui ne peuvent pas acheter).
+     * Séparé de l'achat, pour que la vérification Google Play au lancement ne l'efface pas.
+     */
+    var codeUnlocked: Boolean
+        get() = sp.getBoolean("code_unlocked", false)
+        set(v) = sp.edit().putBoolean("code_unlocked", v).apply()
 
     /**
      * Builds debug uniquement : active Takbiss Pro pour tester sans acheter.
