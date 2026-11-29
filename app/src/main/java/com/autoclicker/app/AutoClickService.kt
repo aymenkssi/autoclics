@@ -27,7 +27,7 @@ import kotlin.math.abs
  *  - affiche une ou plusieurs cibles numérotées et déplaçables + un panneau de contrôle
  *    par-dessus n'importe quelle appli
  *  - simule des touchers (dispatchGesture) sur chaque cible, à tour de rôle, au rythme choisi.
- * Version gratuite : 1 cible. Version Takbiss : jusqu'à 10 cibles, durée d'appui, minuterie,
+ * Version gratuite : 1 cible. Version Takbiss Pro : jusqu'à 10 cibles, durée d'appui, minuterie,
  * cycles clic / pause (durées fixes ou aléatoires) répétés jusqu'à l'appui sur ⏸.
  */
 class AutoClickService : AccessibilityService() {
@@ -170,7 +170,7 @@ class AutoClickService : AccessibilityService() {
     private fun onAddPoint() {
         if (running) { toast("Mettez en pause pour ajouter un point"); return }
         when {
-            !prefs.isPro -> toast("Plusieurs points : version Takbiss ⭐ (ouvrez Auto Clicker pour la débloquer)")
+            !prefs.isPro -> toast("Plusieurs points : Takbiss Pro ⭐ (ouvrez Takbiss pour la débloquer)")
             targets.size >= prefs.maxPoints -> toast("Maximum ${prefs.maxPoints} points")
             else -> { addTarget(); updateInfo() }
         }

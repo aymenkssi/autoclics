@@ -17,10 +17,10 @@ import com.google.android.ump.UserMessagingPlatform
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Publicités AdMob de la version gratuite, uniquement dans l'écran principal d'Auto Clicker
+ * Publicités AdMob de la version gratuite, uniquement dans l'écran principal de Takbiss
  * (jamais par-dessus les autres applications) :
  *  - une bannière en bas de l'écran ;
- *  - une annonce « ouverture d'application » quand on revient dans Auto Clicker,
+ *  - une annonce « ouverture d'application » quand on revient dans Takbiss,
  *    au plus une fois toutes les 10 minutes.
  * Le consentement est demandé d'abord via Google UMP quand la loi l'exige (EEE, Royaume-Uni, Suisse).
  */
@@ -46,7 +46,16 @@ class AdsManager(private val activity: Activity, private val container: FrameLay
         get() = consent.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
+    private var started = false
+
+    /** Démarre les publicités (consentement puis SDK) ; sans effet si c'est déjà fait. */
     fun start(onConsentUpdated: () -> Unit) {
+        if (started) {
+            // Retour à la version gratuite pendant la session : on recharge les annonces.
+            if (sdkStarted.get()) { loadBanner(); loadAppOpen() }
+            return
+        }
+        started = true
         consent.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), {
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
                 onConsentUpdated()
@@ -85,7 +94,7 @@ class AdsManager(private val activity: Activity, private val container: FrameLay
 
     /**
      * Appelé quand l'écran principal revient au premier plan : affiche l'annonce d'ouverture
-     * si elle est prête, si l'utilisateur n'a pas Takbiss et si la dernière date de plus de 10 minutes.
+     * si elle est prête, si l'utilisateur n'a pas Takbiss Pro et si la dernière date de plus de 10 minutes.
      */
     fun maybeShowAppOpen() {
         if (Prefs(activity).isPro || appOpenShowing || !consent.canRequestAds()) return

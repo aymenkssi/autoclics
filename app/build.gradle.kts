@@ -20,8 +20,8 @@ android {
         applicationId = "com.aymen.autoclics"   // définitif après le 1er envoi sur Google Play
         minSdk = 24          // dispatchGesture() existe depuis Android 7.0
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.2"
+        versionCode = 8
+        versionName = "1.0.0"
         // Achat intégré « Takbiss » (version payante ; produit unique à créer dans la Play Console avec cet ID).
         buildConfigField("String", "PRO_PRODUCT_ID", "\"autoclics_takbiss\"")
     }
@@ -47,10 +47,24 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
     implementation("com.android.billingclient:billing:8.3.0")
+
+    // Captures du Play Store (play-store/README.md) : vrais écrans rendus par Robolectric.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+}
+
+// ./gradlew testDebugUnitTest --tests '*StoreImagesTest*' -PstoreImages : captures brutes du Play Store.
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("storeImages")) {
+        systemProperty("storeImagesDir", rootProject.file("play-store/build/raw").absolutePath)
+        outputs.upToDateWhen { false }
+    }
+    testLogging { showStandardStreams = true }
 }
