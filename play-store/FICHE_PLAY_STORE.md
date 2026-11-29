@@ -1,9 +1,8 @@
 # Fiche Google Play – Auto Clicker
 
 ## ⚠️ À décider AVANT le premier envoi (impossible à changer ensuite)
-**Identifiant de l'application** : actuellement `com.autoclicker.app`, probablement déjà pris sur Google Play.
-Choisissez un identifiant unique (ex. `com.votrenom.tapauto`) et modifiez `applicationId`
-dans `app/build.gradle.kts`, puis recompilez.
+**Identifiant de l'application** : `com.aymen.autoclics` (même convention que Survivor).
+Il ne pourra plus changer après le premier envoi : modifiez `applicationId` dans `app/build.gradle.kts` AVANT si besoin.
 
 ## Idées de noms (à vérifier sur le Play Store et l'INPI avant de choisir)
 - TapPilot – Clics automatiques

@@ -18,18 +18,42 @@ Simule des clics automatiques à l'endroit voulu, dans l'application de votre ch
 Option « Cliquer seulement quand l'appli choisie est à l'écran » : les clics s'arrêtent
 automatiquement si vous quittez l'application choisie.
 
-## Compiler soi-même
+## Compiler
+
+### Sur le VPS (APK et .aab signés)
+
+Une seule fois, pour installer le JDK 17 et le SDK Android (environ 1 Go) :
+
+```bash
+git clone https://github.com/aymenkssi/autoclics.git && cd autoclics
+./scripts/build-vps.sh setup
 ```
+
+Puis à chaque nouvelle version :
+
+```bash
+git pull
+./scripts/build-vps.sh apk     # APK à installer sur un téléphone
+./scripts/build-vps.sh aab     # .aab à envoyer sur Google Play
+./scripts/build-vps.sh all     # les deux
+```
+
+- Les fichiers arrivent dans `~/builds/autoclics/` (`autoclics-<version>-<versionCode>.apk` / `.aab`).
+  Pour les récupérer : `scp utilisateur@vps:builds/autoclics/*.aab .`
+- La clé de signature est créée au premier build dans `~/.autoclics/` (jamais dans le dépôt).
+  **Sauvegardez ce dossier** : la même clé doit signer toutes les mises à jour.
+- Le `.aab` est accompagné de son fichier de désobscurcissement (`-mapping.txt`) : l'envoyer à Google Play
+  avec le bundle pour pouvoir lire les rapports de plantage.
+- Avant chaque build envoyé à Google Play : augmenter `versionCode` (et `versionName`) dans `app/build.gradle.kts`.
+- L'identifiant `com.aymen.autoclics` (`applicationId`) ne pourra plus changer après le premier envoi.
+
+### En local (développement)
+
+```bash
 ./gradlew assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
 ```
-Fichiers principaux :
-- `AutoClickService.kt` — service d'accessibilité : cible flottante + clics via `dispatchGesture()`
-- `MainActivity.kt` — réglages et liste des applications
 
-## Signature (version Play Store)
-Placez `upload-key.jks` et `keystore.properties` à la racine du projet (ils ne sont **pas** dans ce
-dépôt, volontairement), puis :
-```
-./gradlew bundleRelease      # → app/build/outputs/bundle/release/app-release.aab
-```
-Le dossier `play-store/` contient la fiche du Play Store et la politique de confidentialité.
+## Fichiers principaux
+- `app/src/main/java/com/autoclicker/app/AutoClickService.kt` — service d'accessibilité : cible flottante + clics via `dispatchGesture()`
+- `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, liste des applications, écran d'accord
+- `play-store/` — fiche du Play Store et politique de confidentialité
