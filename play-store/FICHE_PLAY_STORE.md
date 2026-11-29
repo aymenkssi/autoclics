@@ -1,40 +1,90 @@
-# Fiche Google Play – Auto Clicker
+# Publier Auto Clicker sur Google Play
 
-## ⚠️ À décider AVANT le premier envoi (impossible à changer ensuite)
-**Identifiant de l'application** : `com.aymen.autoclics` (même convention que Survivor).
-Il ne pourra plus changer après le premier envoi : modifiez `applicationId` dans `app/build.gradle.kts` AVANT si besoin.
+## Récapitulatif
 
-## Adresses à renseigner dans la Play Console
-| Champ | Valeur |
+| Élément | Valeur |
 |---|---|
-| Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
+| Identifiant (définitif après le 1er envoi) | `com.aymen.autoclics` |
+| Modèle | **Gratuit avec publicité** + achat unique **Pro** (sans publicité, options en plus) |
+| Produit intégré Pro | ID `autoclics_pro`, type **produit unique (non consommable)** |
+| AdMob · éditeur | `pub-7488746561313974` (même compte qu'AgriPedia) |
+| AdMob · ID d'application | **à créer**, puis à mettre dans `ADMOB_APP_ID` (`app/build.gradle.kts`) |
+| AdMob · bloc bannière « Bannière bas » | **à créer**, puis à mettre dans `ADMOB_BANNER_ID` (`app/build.gradle.kts`) |
+| `app-ads.txt` | `google.com, pub-7488746561313974, DIRECT, f08c47fec0942fa0` (`site/app-ads.txt`) |
 | Site web | `https://autoclics.creationapp.academy` |
+| Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
 | E-mail | `aymenkssi@gmail.com` |
 
-Avant l'envoi, mettre le site en ligne (`deploy/README.md`) et vérifier que `/privacy` s'ouvre.
+### Gratuit / Pro
 
-## Idées de noms (à vérifier sur le Play Store et l'INPI avant de choisir)
+| | Gratuit | Pro |
+|---|---|---|
+| Publicité | bannière en bas de l'écran principal | **aucune** |
+| Points de clic | 1 | **jusqu'à 10, enchaînés** |
+| Clics par minute | 1 à 1200 | 1 à 1200 |
+| Nombre de clics, pause hors de l'appli | oui | oui |
+| Durée d'appui (appui long) | 40 ms fixe | **10 ms à 5 s** |
+| Arrêt automatique (minuterie) | — | **oui** |
+
+---
+
+## 0. Avant de commencer (une seule fois)
+
+1. **Site en ligne** (`deploy/README.md`) : vérifier que `/privacy` et `/app-ads.txt` s'ouvrent.
+2. **AdMob** › **Applications** › **Ajouter une application** › Android › « Auto Clicker » (pas encore sur Google Play).
+   - Créer un bloc **Bannière** nommé « Bannière bas ».
+   - Copier l'**ID d'application** (`ca-app-pub-7488746561313974~…`) et l'**ID du bloc** (`ca-app-pub-7488746561313974/…`)
+     dans `ADMOB_APP_ID` et `ADMOB_BANNER_ID` en haut de `app/build.gradle.kts` (ou me les donner).
+     Tant qu'ils sont vides, `build-vps.sh` prévient que le build affiche les annonces **de test**.
+   - **Confidentialité et messages** › **Réglementations européennes** › **Créer un message** pour Auto Clicker
+     (français, anglais, arabe) › **Publier**. Sans ce message, presque aucune annonce n'est diffusée en Europe.
+3. **Profil de paiement** dans la Play Console (Paramètres › Profil de paiement) : obligatoire pour vendre Pro.
+
+## 1. Construire sur le VPS
+
+```bash
+cd /opt/apps/autoclics && git pull && ./scripts/build-vps.sh all
+```
+
+Fichiers : `~/builds/autoclics/autoclics-<version>-<code>.aab` (+ `-mapping.txt`, à envoyer avec le bundle).
+
+## 2. Créer le produit Pro
+
+Le produit ne peut être créé qu'**après** le premier envoi d'un `.aab` (même en test interne) :
+**Monétiser** › **Produits** › **Produits intégrés** › **Créer un produit**
+- ID : `autoclics_pro` (exactement)
+- Nom : « Auto Clicker Pro » · Description : « Sans publicité, jusqu'à 10 points, appui long, minuterie »
+- Prix : au choix (ex. 2,99 €) › **Activer**
+
+Pour tester l'achat sans payer : **Paramètres** › **Test des licences** › ajouter votre Gmail.
+
+## 3. Fiche du Store
+
+### Nom (30 caractères max.) — idées à vérifier sur le Play Store
+- Auto Clicker – Clic Auto
 - TapPilot – Clics automatiques
 - Clikko : clic automatique
-- AutoTap Studio
-- TapRythme
-- Repeat Tap – Auto Clicker
 
-## Description courte (80 caractères max.)
-Clics automatiques réglables : choisissez l'endroit et le nombre de clics/minute.
+### Description courte (80 caractères max.)
+Clics automatiques réglables : placez vos cibles, choisissez la vitesse. Gratuit.
 
-## Description complète
-Automatisez les touchers répétitifs sur votre téléphone, simplement et sans publicité.
+### Description complète
+Automatisez les touchers répétitifs sur votre téléphone, simplement.
 
 Placez une cible à l'endroit voulu, choisissez la vitesse en clics par minute, appuyez sur ▶ : Auto Clicker touche l'écran pour vous.
 
-★ FONCTIONNALITÉS
-• Cible flottante déplaçable, au-dessus de n'importe quelle application
+★ GRATUIT
+• Cible flottante déplaçable, au-dessus de l'application de votre choix
 • Vitesse réglable de 1 à 1200 clics par minute, ajustable en direct (− / +)
 • Nombre de clics limité ou illimité
 • Pause automatique si vous quittez l'application choisie
 • Panneau de contrôle compact et déplaçable
-• Aucune permission Internet, aucune donnée collectée
+
+★ VERSION PRO (achat unique, sans abonnement)
+• Aucune publicité
+• Jusqu'à 10 points de clic, touchés à tour de rôle
+• Durée d'appui réglable, pour les appuis longs
+• Arrêt automatique après le temps choisi
 
 ★ IDÉAL POUR
 • Les personnes qui ont du mal à toucher l'écran de façon répétée
@@ -42,33 +92,67 @@ Placez une cible à l'endroit voulu, choisissez la vitesse en clics par minute, 
 • Les tâches répétitives et les tests d'applications
 
 ★ SERVICE D'ACCESSIBILITÉ
-Auto Clicker utilise l'API AccessibilityService uniquement pour simuler les touchers que vous configurez et afficher la cible à l'écran. Aucun contenu de vos écrans n'est lu ni envoyé.
+Auto Clicker utilise l'API AccessibilityService uniquement pour simuler les touchers que vous configurez et afficher les cibles à l'écran. Aucun contenu de vos écrans n'est lu ni envoyé.
 
 Respectez les règles des applications et des jeux que vous utilisez : certains interdisent l'automatisation.
 
-## Déclaration « API d'accessibilité » (Play Console › Contenu de l'appli)
+Catégorie : **Outils**. Coordonnées : e-mail `aymenkssi@gmail.com`, site `https://autoclics.creationapp.academy`.
+
+## 4. Contenu de l'application (déclarations)
+
+| Rubrique | Réponse |
+|---|---|
+| Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
+| Annonces | **Oui, mon application contient des annonces** |
+| Identifiant publicitaire | **Oui**, pour la **Publicité ou le marketing** |
+| Accès à l'application | Toutes les fonctionnalités sont accessibles sans compte |
+| Public cible | **18 ans et plus** conseillé (en dessous de 13 ans, les règles « Familles » imposent d'autres réglages AdMob) |
+| Classification du contenu | **Tous les autres types d'applications** ; **Non** à toutes les questions ; achats numériques : **Oui** |
+| Actualités, santé, finance, gouvernement | Non |
+
+### Déclaration « API d'accessibilité »
 - **Outil d'accessibilité (isAccessibilityTool) ?** Non.
 - **Fonctionnalité principale :** simuler des touchers répétés, configurés par l'utilisateur
-  (emplacement, vitesse, nombre), dans l'application qu'il choisit.
+  (emplacements, vitesse, nombre), dans l'application qu'il choisit.
 - **Pourquoi l'API est indispensable :** seule l'API AccessibilityService (`dispatchGesture`)
   permet à une application de simuler un toucher dans une autre application sans accès root.
 - **Données consultées :** uniquement le nom de l'application au premier plan, pour mettre en pause
-  les clics si l'utilisateur quitte l'application choisie. Aucune donnée collectée ni partagée.
+  les clics si l'utilisateur quitte l'application choisie. Aucune de ces données n'est collectée ni partagée.
 - **Actions autonomes ?** Non : automatisation déterministe ; les clics ne démarrent que lorsque
-  l'utilisateur appuie sur ▶, à l'endroit et au rythme qu'il a définis.
+  l'utilisateur appuie sur ▶, aux endroits et au rythme qu'il a définis.
+- **Divulgation dans l'appli :** fenêtre « Utilisation du service d'accessibilité » avec « J'accepte » / « Refuser »,
+  affichée avant l'ouverture des réglages d'accessibilité.
 
-## Vidéo exigée pour la déclaration (30 à 60 s, à filmer sur le téléphone)
-1. Ouvrir l'application → appuyer sur « Activer le service d'accessibilité ».
-2. Montrer l'écran d'explication et appuyer sur « J'accepte ».
+**Vidéo exigée (30 à 60 s, filmée sur le téléphone, mise sur YouTube en « Non répertoriée ») :**
+1. Ouvrir l'application → « Activer le service d'accessibilité ».
+2. Montrer la fenêtre d'explication et appuyer sur « J'accepte ».
 3. Activer le service dans les réglages Android.
 4. Revenir, choisir une application, placer la cible, appuyer sur ▶.
 5. Montrer les clics, le compteur, − / +, puis ⏸ et ✕.
-Mettez la vidéo sur YouTube en « Non répertoriée » et collez le lien dans le formulaire.
 
-## Section « Sécurité des données »
-- Données collectées : **Aucune**
-- Données partagées : **Aucune**
+### Sécurité des données
+- **Données collectées ou partagées ?** Oui (uniquement par le SDK publicitaire). **Chiffrées en transit ?** Oui.
+  **Suppression sur demande ?** Non applicable : Auto Clicker n'a aucun serveur, tout reste sur le téléphone.
+- **Google AdMob** : cocher ce que le SDK Google Mobile Ads collecte d'après la page officielle
+  (<https://developers.google.com/admob/android/privacy/play-data-disclosure>) : *Position approximative*,
+  *Interactions avec l'application*, *Diagnostics et journaux de plantage*, *Identifiants de l'appareil ou autres*,
+  pour la **Publicité ou le marketing**, l'**Analyse** et la **Prévention des fraudes et sécurité**.
+- **Achats** : gérés par Google Play ; Auto Clicker ne reçoit aucune information de paiement (rien à déclarer en plus).
 
-## Catégorie et classification
-- Catégorie : **Outils**
-- Questionnaire de classification du contenu : aucun contenu sensible → « Tout public ».
+## 5. Tester avant la production
+
+1. **Tester et publier** › **Test interne** › **Créer une version** : importer le `.aab` et son `-mapping.txt`,
+   ajouter votre Gmail aux testeurs, installer depuis le lien de test.
+2. Créer le produit `autoclics_pro` (étape 2) et vérifier l'achat avec un compte de test de licence.
+3. **Comptes récents** : test fermé avec **au moins 12 testeurs** pendant **14 jours d'affilée**,
+   puis **Demander l'accès à la production**.
+
+## 6. Activer les publicités AdMob
+
+1. Une fois l'app publiée : AdMob › **Applications** › Auto Clicker › **Paramètres de l'application** ›
+   **Plate-forme de téléchargement** › **Ajouter** › `com.aymen.autoclics`.
+2. **`app-ads.txt`** : servi sur `https://autoclics.creationapp.academy/app-ads.txt` ; AdMob le vérifie en 24 h.
+3. Ne jamais cliquer sur ses propres annonces ; déclarer son téléphone dans AdMob › **Paramètres** › **Appareils de test**.
+
+La bannière s'affiche uniquement en bas de l'écran principal d'Auto Clicker, jamais par-dessus les autres
+applications (interdit par Google). Hors ligne, elle disparaît et l'application fonctionne normalement.

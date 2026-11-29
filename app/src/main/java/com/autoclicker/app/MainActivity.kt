@@ -2,12 +2,14 @@ package com.autoclicker.app
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
@@ -20,48 +22,75 @@ import android.view.WindowInsets
 import android.widget.*
 
 /**
- * Écran principal : réglages + liste des applications installées.
+ * Écran principal : réglages, version Pro, liste des applications installées.
  * Toucher une application l'ouvre et affiche la cible flottante par-dessus.
  */
 class MainActivity : Activity() {
 
     companion object {
         const val PRIVACY_URL = "https://autoclics.creationapp.academy/privacy"
+        private val BLUE = Color.rgb(30, 99, 184)
     }
 
     private data class AppEntry(val label: String, val pkg: String, val icon: Drawable)
 
     private lateinit var prefs: Prefs
+    private lateinit var billing: BillingManager
+    private lateinit var ads: AdsManager
+
     private lateinit var status: TextView
     private lateinit var enableBtn: Button
-    private lateinit var intervalInput: EditText
+    private lateinit var cpmInput: EditText
     private lateinit var countInput: EditText
     private lateinit var onlyTarget: CheckBox
-    private lateinit var adapter: AppAdapter
+    private lateinit var proBox: LinearLayout
+    private lateinit var proTitle: TextView
+    private lateinit var proText: TextView
+    private lateinit var buyBtn: Button
+    private lateinit var pressInput: EditText
+    private lateinit var timerInput: EditText
+    private lateinit var proSettings: LinearLayout
+    private lateinit var adPrivacy: TextView
+    private lateinit var appList: LinearLayout
     private var allApps: List<AppEntry> = emptyList()
+    private var filter = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         val pad = dp(16)
 
+        // Structure : [ contenu qui défile ] + [ bannière publicitaire fixe en bas ]
+        val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
+        val scroll = ScrollView(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            setPadding(pad, pad, pad, pad)
         }
+        scroll.addView(root)
+        val adContainer = FrameLayout(this)
+        outer.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.addView(adContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Android 15+ affiche l'appli « bord à bord » : on évite la barre d'état et la barre de navigation.
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            val bars = if (android.os.Build.VERSION.SDK_INT >= 30)
-                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            else null
-            v.setPadding(pad, pad + (bars?.top ?: 0), pad, bars?.bottom ?: 0)
+        outer.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                v.setPadding(0, bars.top, 0, bars.bottom)
+            }
             insets
         }
-        root.addView(TextView(this).apply {
+
+        val title = TextView(this).apply {
             text = getString(R.string.app_name); textSize = 22f; setTextColor(Color.BLACK)
+            setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(8))
-        })
+        }
+        // Builds de développement : un appui long sur le titre active/désactive Pro (tests sans achat).
+        if (BuildConfig.DEBUG) title.setOnLongClickListener {
+            prefs.isPro = !prefs.isPro; refreshPro(); true
+        }
+        root.addView(title)
 
         status = TextView(this).apply { textSize = 15f }
         enableBtn = Button(this).apply {
@@ -71,55 +100,73 @@ class MainActivity : Activity() {
         root.addView(status)
         root.addView(enableBtn)
 
-        intervalInput = numberField("Clics par minute", prefs.clicksPerMinute.toString())
-        countInput = numberField("Nombre de clics (0 = illimité)", prefs.maxClicks.toString())
+        // ---- Réglages (version gratuite) ----
+        root.addView(section("Réglages"))
+        cpmInput = numberField(prefs.clicksPerMinute.toString())
+        countInput = numberField(prefs.maxClicks.toString())
         root.addView(label("Clics par minute (${Prefs.MIN_CPM} à ${Prefs.MAX_CPM})"))
-        root.addView(intervalInput)
+        root.addView(cpmInput)
         root.addView(label("Nombre de clics (0 = illimité)"))
         root.addView(countInput)
-
         onlyTarget = CheckBox(this).apply {
             text = "Cliquer seulement quand l'appli choisie est à l'écran"
             isChecked = prefs.onlyInTargetApp
         }
         root.addView(onlyTarget)
 
-        root.addView(label("Choisissez l'application :").apply {
-            setPadding(0, dp(12), 0, dp(4)); textSize = 16f; setTextColor(Color.BLACK)
-        })
-        val search = EditText(this).apply { hint = "Rechercher une application…"; isSingleLine = true }
-        root.addView(search)
-
-        adapter = AppAdapter()
-        val list = ListView(this).apply {
-            adapter = this@MainActivity.adapter
-            setOnItemClickListener { _, _, pos, _ -> onAppChosen(this@MainActivity.adapter.getItem(pos)) }
-        }
-        root.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        search.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                val q = s.toString().trim().lowercase()
-                adapter.items = if (q.isEmpty()) allApps
-                else allApps.filter { it.label.lowercase().contains(q) || it.pkg.contains(q) }
+        // ---- Version Pro ----
+        proBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat(); setColor(Color.rgb(237, 244, 253)); setStroke(dp(1), BLUE)
             }
+        }
+        proTitle = TextView(this).apply { textSize = 17f; setTextColor(BLUE); setTypeface(typeface, Typeface.BOLD) }
+        proText = TextView(this).apply { textSize = 14f; setTextColor(Color.DKGRAY); setPadding(0, dp(4), 0, dp(4)) }
+        buyBtn = Button(this).apply { setOnClickListener { buyPro() } }
+        pressInput = numberField(prefs.rawPressMs.toString())
+        timerInput = numberField(prefs.rawTimerMinutes.toString())
+        proSettings = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label("Durée d'appui de chaque clic (ms, ${Prefs.MIN_PRESS_MS} à ${Prefs.MAX_PRESS_MS})"))
+            addView(pressInput)
+            addView(label("Arrêt automatique après (minutes, 0 = jamais)"))
+            addView(timerInput)
+            addView(label("Plusieurs points : touchez « ＋ point » dans le panneau flottant (jusqu'à ${Prefs.PRO_POINTS})."))
+        }
+        proBox.addView(proTitle); proBox.addView(proText); proBox.addView(buyBtn); proBox.addView(proSettings)
+        root.addView(proBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(16) })
+
+        // ---- Applications ----
+        root.addView(section("Choisissez l'application"))
+        val search = EditText(this).apply { hint = "Rechercher une application…"; isSingleLine = true }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { filter = s.toString().trim().lowercase(); renderApps() }
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
+        root.addView(search)
+        appList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(appList)
+        appList.addView(TextView(this).apply { text = "Chargement…"; setPadding(0, dp(8), 0, dp(8)) })
 
-        root.addView(TextView(this).apply {
-            text = "Politique de confidentialité"
-            setTextColor(Color.rgb(30, 99, 184))
-            paint.isUnderlineText = true
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(12))
-            setOnClickListener {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
-                catch (_: ActivityNotFoundException) { Toast.makeText(context, PRIVACY_URL, Toast.LENGTH_LONG).show() }
-            }
+        // ---- Liens ----
+        adPrivacy = link("Options de confidentialité des annonces") { ads.showPrivacyOptions { refreshPro() } }
+        root.addView(adPrivacy)
+        root.addView(link("Politique de confidentialité") {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+            catch (_: ActivityNotFoundException) { Toast.makeText(this, PRIVACY_URL, Toast.LENGTH_LONG).show() }
         })
 
-        setContentView(root)
+        setContentView(outer)
+
+        ads = AdsManager(this, adContainer)
+        billing = BillingManager(this, prefs) { onProChanged() }
+        billing.start()
+        if (!prefs.isPro) ads.start { refreshPro() }
+        refreshPro()
         loadApps()
     }
 
@@ -129,7 +176,44 @@ class MainActivity : Activity() {
         status.text = if (on) "✅ Service actif — choisissez une application ci-dessous."
                       else "⚠️ Le service d'accessibilité est désactivé.\nActivez « Auto Clicker » dans les réglages d'accessibilité."
         enableBtn.visibility = if (on) View.GONE else View.VISIBLE
+        ads.onResume()
     }
+
+    override fun onPause() { saveSettings(); ads.onPause(); super.onPause() }
+
+    override fun onDestroy() { ads.onDestroy(); billing.end(); super.onDestroy() }
+
+    // ------------------------------------------------------------------ Pro
+
+    private fun onProChanged() {
+        if (prefs.isPro) ads.removeAds()
+        refreshPro()
+    }
+
+    private fun refreshPro() {
+        val pro = prefs.isPro
+        proTitle.text = if (pro) "⭐ Version Pro activée" else "⭐ Version Pro"
+        proText.text = if (pro) "Merci ! Pas de publicité, et toutes les options sont débloquées :"
+            else "Achat unique, sans abonnement :\n" +
+                 "• aucune publicité\n" +
+                 "• jusqu'à ${Prefs.PRO_POINTS} points de clic enchaînés\n" +
+                 "• durée d'appui réglable (appui long)\n" +
+                 "• arrêt automatique après un temps choisi"
+        buyBtn.visibility = if (pro) View.GONE else View.VISIBLE
+        buyBtn.text = billing.price?.let { "Passer à Pro – $it" } ?: "Passer à Pro"
+        proSettings.visibility = if (pro) View.VISIBLE else View.GONE
+        adPrivacy.visibility = if (!pro && ads.privacyOptionsRequired) View.VISIBLE else View.GONE
+    }
+
+    private fun buyPro() {
+        if (!billing.buy(this)) {
+            Toast.makeText(this, "Achat indisponible pour le moment. Vérifiez votre connexion et votre compte Google Play.",
+                Toast.LENGTH_LONG).show()
+            billing.start()
+        }
+    }
+
+    // ------------------------------------------------------------------ applications
 
     private fun loadApps() {
         Thread {
@@ -139,18 +223,42 @@ class MainActivity : Activity() {
                 .map { it.activityInfo.applicationInfo }
                 .distinctBy { it.packageName }
                 .filter { it.packageName != packageName }
-                .map { ai: ApplicationInfo -> AppEntry(pm.getApplicationLabel(ai).toString(), ai.packageName, pm.getApplicationIcon(ai)) }
+                .map { AppEntry(pm.getApplicationLabel(it).toString(), it.packageName, pm.getApplicationIcon(it)) }
                 .sortedBy { it.label.lowercase() }
-            runOnUiThread { allApps = apps; adapter.items = apps }
+            runOnUiThread { allApps = apps; renderApps() }
         }.start()
     }
 
+    private fun renderApps() {
+        appList.removeAllViews()
+        val shown = if (filter.isEmpty()) allApps
+            else allApps.filter { it.label.lowercase().contains(filter) || it.pkg.contains(filter) }
+        for (app in shown) {
+            appList.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+                isClickable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                addView(ImageView(context).apply { setImageDrawable(app.icon) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+                addView(TextView(context).apply { text = app.label; textSize = 16f; setTextColor(Color.BLACK); setPadding(dp(12), 0, 0, 0) })
+                setOnClickListener { onAppChosen(app) }
+            })
+        }
+    }
+
     private fun saveSettings() {
-        val cpm = (intervalInput.text.toString().toIntOrNull() ?: 120).coerceIn(Prefs.MIN_CPM, Prefs.MAX_CPM)
+        val cpm = (cpmInput.text.toString().toIntOrNull() ?: 120).coerceIn(Prefs.MIN_CPM, Prefs.MAX_CPM)
         prefs.clicksPerMinute = cpm
-        intervalInput.setText(cpm.toString())
+        cpmInput.setText(cpm.toString())
         prefs.maxClicks = (countInput.text.toString().toIntOrNull() ?: 0).coerceAtLeast(0)
         prefs.onlyInTargetApp = onlyTarget.isChecked
+        if (prefs.isPro) {
+            prefs.pressMs = pressInput.text.toString().toLongOrNull() ?: Prefs.DEFAULT_PRESS_MS
+            pressInput.setText(prefs.pressMs.toString())
+            prefs.timerMinutes = timerInput.text.toString().toIntOrNull() ?: 0
+            timerInput.setText(prefs.timerMinutes.toString())
+        }
     }
 
     private fun onAppChosen(app: AppEntry) {
@@ -186,12 +294,12 @@ class MainActivity : Activity() {
             .setTitle("Utilisation du service d'accessibilité")
             .setMessage(
                 "Auto Clicker utilise l'API AccessibilityService d'Android pour :\n\n" +
-                "• simuler des touchers à l'endroit que VOUS placez à l'écran, à la vitesse que VOUS choisissez ;\n" +
+                "• simuler des touchers aux endroits que VOUS placez à l'écran, à la vitesse que VOUS choisissez ;\n" +
                 "• afficher la cible et le panneau de contrôle par-dessus les autres applications ;\n" +
                 "• savoir quelle application est au premier plan, pour mettre les clics en pause " +
                 "si vous quittez l'application choisie.\n\n" +
-                "Auto Clicker ne lit pas le contenu de vos écrans, ne collecte aucune donnée " +
-                "personnelle et n'envoie rien sur Internet (l'application n'a pas accès à Internet).\n\n" +
+                "Auto Clicker ne lit pas le contenu de vos écrans et n'envoie aucune de ces informations. " +
+                "Internet sert uniquement aux publicités de la version gratuite et à l'achat de la version Pro.\n\n" +
                 "Les clics ne se lancent que lorsque vous appuyez sur ▶."
             )
             .setPositiveButton("J'accepte") { _, _ ->
@@ -203,31 +311,25 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ---- helpers UI ----
+    // ------------------------------------------------------------------ helpers UI
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
     private fun label(t: String) = TextView(this).apply { text = t; setPadding(0, dp(8), 0, 0) }
-    private fun numberField(hintText: String, value: String) = EditText(this).apply {
-        hint = hintText; setText(value); inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true
+
+    private fun section(t: String) = TextView(this).apply {
+        text = t; textSize = 17f; setTextColor(Color.BLACK); setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, dp(16), 0, dp(4))
     }
 
-    private inner class AppAdapter : BaseAdapter() {
-        var items: List<AppEntry> = emptyList()
-            set(v) { field = v; notifyDataSetChanged() }
-        override fun getCount() = items.size
-        override fun getItem(p: Int) = items[p]
-        override fun getItemId(p: Int) = p.toLong()
-        override fun getView(p: Int, convert: View?, parent: ViewGroup?): View {
-            val row = (convert as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
-                addView(ImageView(context), LinearLayout.LayoutParams(dp(40), dp(40)))
-                addView(TextView(context).apply { textSize = 16f; setPadding(dp(12), 0, 0, 0) })
-            }
-            val e = items[p]
-            (row.getChildAt(0) as ImageView).setImageDrawable(e.icon)
-            (row.getChildAt(1) as TextView).text = e.label
-            return row
-        }
+    private fun numberField(value: String) = EditText(this).apply {
+        setText(value); inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true
+    }
+
+    private fun link(t: String, onClick: () -> Unit) = TextView(this).apply {
+        text = t; setTextColor(BLUE); paint.isUnderlineText = true
+        gravity = Gravity.CENTER
+        setPadding(0, dp(10), 0, dp(4))
+        setOnClickListener { onClick() }
     }
 }

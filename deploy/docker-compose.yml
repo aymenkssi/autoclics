@@ -1,5 +1,5 @@
 # Auto Clicker website on the VPS that already runs Traefik (same setup as the other apps):
-# the site/ folder served by nginx (home page, privacy policy).
+# the site/ folder served by nginx (home page, privacy policy, app-ads.txt).
 # No published port: Traefik routes and certifies ${DOMAIN}.
 # Usage: cp .env.example .env, then `docker compose up -d`.
 name: autoclics
@@ -14,7 +14,7 @@ services:
     networks: [traefik]
     # Traefik only routes to a healthy container. 127.0.0.1, not localhost (BusyBox wget may use ::1).
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/privacy"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/app-ads.txt"]
       interval: 30s
       timeout: 5s
       retries: 3

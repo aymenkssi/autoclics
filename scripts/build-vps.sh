@@ -124,6 +124,9 @@ build() {
   name="autoclics-$version-$code"
   check_source
   say "Paquet $package · version $version (code $code)"
+  if grep -qE '^val ADMOB_(APP|BANNER)_ID = ""' app/build.gradle.kts; then
+    printf '\033[1;31m⚠ Identifiants AdMob non renseignés dans app/build.gradle.kts : ce build affiche les annonces de TEST (aucun revenu).\033[0m\n'
+  fi
 
   signing
   mkdir -p "$OUT_DIR"

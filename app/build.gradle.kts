@@ -2,19 +2,38 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// AdMob (éditeur pub-7488746561313974, le même compte que les autres apps).
+// À remplir avec l'ID d'application et le bloc « Bannière bas » créés dans AdMob pour Auto Clicker.
+// Tant qu'ils sont vides, la release affiche les annonces de test (aucun revenu).
+val ADMOB_APP_ID = ""        // ex. ca-app-pub-7488746561313974~XXXXXXXXXX
+val ADMOB_BANNER_ID = ""     // ex. ca-app-pub-7488746561313974/XXXXXXXXXX
+val ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
+val ADMOB_TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
 android {
     namespace = "com.autoclicker.app"
     compileSdk = 36
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
         applicationId = "com.aymen.autoclics"   // définitif après le 1er envoi sur Google Play
         minSdk = 24          // dispatchGesture() existe depuis Android 7.0
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "2.0"
+        // Achat intégré « Pro » (produit unique, à créer dans la Play Console avec cet ID).
+        buildConfigField("String", "PRO_PRODUCT_ID", "\"autoclics_pro\"")
     }
     // La signature release est fournie par scripts/build-vps.sh (clé dans ~/.autoclics/ sur le VPS).
     buildTypes {
+        debug {
+            // Les builds de développement affichent toujours les annonces de test de Google.
+            manifestPlaceholders["admobAppId"] = ADMOB_TEST_APP_ID
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$ADMOB_TEST_BANNER_ID\"")
+        }
         release {
+            manifestPlaceholders["admobAppId"] = ADMOB_APP_ID.ifEmpty { ADMOB_TEST_APP_ID }
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"${ADMOB_BANNER_ID.ifEmpty { ADMOB_TEST_BANNER_ID }}\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -25,4 +44,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+    implementation("com.android.billingclient:billing:8.3.0")
 }

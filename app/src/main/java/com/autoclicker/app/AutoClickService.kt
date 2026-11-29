@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -18,12 +19,15 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import kotlin.math.abs
 
 /**
  * Service d'accessibilité qui :
- *  - affiche une cible déplaçable + un petit panneau de contrôle par-dessus n'importe quelle appli
- *  - simule des touchers (dispatchGesture) au centre de la cible, à intervalle régulier.
+ *  - affiche une ou plusieurs cibles numérotées et déplaçables + un panneau de contrôle
+ *    par-dessus n'importe quelle appli
+ *  - simule des touchers (dispatchGesture) sur chaque cible, à tour de rôle, au rythme choisi.
+ * Version gratuite : 1 cible. Version Pro : jusqu'à 10 cibles, durée d'appui, minuterie.
  */
 class AutoClickService : AccessibilityService() {
 
@@ -33,13 +37,14 @@ class AutoClickService : AccessibilityService() {
             private set
     }
 
+    private class Target(val view: TextView, val params: WindowManager.LayoutParams)
+
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var wm: WindowManager
     private lateinit var prefs: Prefs
 
-    private var target: View? = null
+    private val targets = mutableListOf<Target>()
     private var panel: View? = null
-    private lateinit var targetParams: WindowManager.LayoutParams
     private lateinit var panelParams: WindowManager.LayoutParams
     private lateinit var playBtn: Button
     private lateinit var info: TextView
@@ -49,7 +54,9 @@ class AutoClickService : AccessibilityService() {
     private var lastEventPkg: String? = null
     private var running = false
     private var clicks = 0
+    private var nextTarget = 0
     private var tickStart = 0L
+    private var runStart = 0L
 
     override fun onServiceConnected() {
         instance = this
@@ -82,45 +89,38 @@ class AutoClickService : AccessibilityService() {
         targetPkg = pkg
         targetLabel = label
         clicks = 0
-        val dm = resources.displayMetrics
-
-        // --- Cible (cercle déplaçable) ---
-        val size = dp(56)
-        target = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(90, 30, 136, 229))
-                setStroke(dp(3), Color.rgb(30, 136, 229))
-            }
-        }
-        targetParams = overlayParams(size, size).apply {
-            x = dm.widthPixels / 2 - size / 2
-            y = dm.heightPixels / 2 - size / 2
-        }
-        makeDraggable(target!!, targetParams)
-        wm.addView(target, targetParams)
+        addTarget()
 
         // --- Panneau de contrôle ---
         info = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 12f
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(6), 0, dp(6), 0)
         }
-        playBtn = Button(this).apply { text = "▶"; setOnClickListener { toggle() } }
-        val close = Button(this).apply { text = "✕"; setOnClickListener { hideOverlay() } }
-        val minus = Button(this).apply { text = "−"; setOnClickListener { changeCpm(-1) } }
-        val plus = Button(this).apply { text = "+"; setOnClickListener { changeCpm(+1) } }
-        panel = LinearLayout(this).apply {
+        playBtn = smallButton("▶") { toggle() }
+        val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            addView(playBtn, LinearLayout.LayoutParams(dp(48), dp(44)))
+            addView(smallButton("−") { changeCpm(-1) }, LinearLayout.LayoutParams(dp(40), dp(44)))
+            addView(info)
+            addView(smallButton("+") { changeCpm(+1) }, LinearLayout.LayoutParams(dp(40), dp(44)))
+            addView(smallButton("✕") { hideOverlay() }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        val row2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(smallButton(if (prefs.isPro) "＋ point" else "＋ point ⭐") { onAddPoint() },
+                LinearLayout.LayoutParams(dp(110), dp(40)))
+            if (prefs.isPro) addView(smallButton("－ point") { removeLastTarget() },
+                LinearLayout.LayoutParams(dp(100), dp(40)))
+        }
+        panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat(); setColor(Color.argb(220, 33, 33, 33))
             }
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            addView(playBtn, LinearLayout.LayoutParams(dp(52), dp(48)))
-            addView(minus, LinearLayout.LayoutParams(dp(44), dp(48)))
-            addView(info)
-            addView(plus, LinearLayout.LayoutParams(dp(44), dp(48)))
-            addView(close, LinearLayout.LayoutParams(dp(52), dp(48)))
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            addView(row1); addView(row2)
         }
         panelParams = overlayParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT)
             .apply { x = dp(12); y = dp(120) }
@@ -131,9 +131,51 @@ class AutoClickService : AccessibilityService() {
 
     fun hideOverlay() {
         stopClicking()
-        target?.let { runCatching { wm.removeView(it) } }
+        targets.forEach { runCatching { wm.removeView(it.view) } }
+        targets.clear()
         panel?.let { runCatching { wm.removeView(it) } }
-        target = null; panel = null
+        panel = null
+    }
+
+    private fun addTarget() {
+        val dm = resources.displayMetrics
+        val size = dp(56)
+        val n = targets.size
+        val view = TextView(this).apply {
+            text = (n + 1).toString()
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); textSize = 16f; setTypeface(typeface, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(110, 30, 136, 229))
+                setStroke(dp(3), Color.rgb(30, 136, 229))
+            }
+        }
+        // Chaque nouvelle cible apparaît un peu décalée de la précédente.
+        val params = overlayParams(size, size).apply {
+            x = dm.widthPixels / 2 - size / 2 + (n % 4) * dp(36) - dp(54)
+            y = dm.heightPixels / 2 - size / 2 + (n / 4) * dp(70)
+        }
+        makeDraggable(view, params)
+        wm.addView(view, params)
+        targets += Target(view, params)
+    }
+
+    private fun onAddPoint() {
+        if (running) { toast("Mettez en pause pour ajouter un point"); return }
+        when {
+            !prefs.isPro -> toast("Plusieurs points : version Pro ⭐ (ouvrez Auto Clicker pour la débloquer)")
+            targets.size >= prefs.maxPoints -> toast("Maximum ${prefs.maxPoints} points")
+            else -> { addTarget(); updateInfo() }
+        }
+    }
+
+    private fun removeLastTarget() {
+        if (running) { toast("Mettez en pause pour retirer un point"); return }
+        if (targets.size <= 1) return
+        val t = targets.removeAt(targets.lastIndex)
+        runCatching { wm.removeView(t.view) }
+        updateInfo()
     }
 
     private fun overlayParams(w: Int, h: Int) = WindowManager.LayoutParams(
@@ -170,14 +212,23 @@ class AutoClickService : AccessibilityService() {
 
     private fun toggle() = if (running) stopClicking() else startClicking()
 
+    private fun setTargetsTouchable(touchable: Boolean) {
+        for (t in targets) {
+            t.params.flags = if (touchable) t.params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                             else t.params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            runCatching { wm.updateViewLayout(t.view, t.params) }
+            t.view.alpha = if (touchable) 1f else 0.6f
+        }
+    }
+
     private fun startClicking() {
-        val t = target ?: return
+        if (targets.isEmpty()) return
         running = true
         clicks = 0
-        // La cible doit laisser passer les touchers simulés vers l'appli dessous.
-        targetParams.flags = targetParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        wm.updateViewLayout(t, targetParams)
-        t.alpha = 0.6f
+        nextTarget = 0
+        runStart = SystemClock.uptimeMillis()
+        // Les cibles doivent laisser passer les touchers simulés vers l'appli dessous.
+        setTargetsTouchable(false)
         playBtn.text = "⏸"
         updateInfo()
         handler.postDelayed(::tick, 300)
@@ -186,11 +237,7 @@ class AutoClickService : AccessibilityService() {
     private fun stopClicking() {
         running = false
         handler.removeCallbacksAndMessages(null)
-        target?.let { t ->
-            targetParams.flags = targetParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-            runCatching { wm.updateViewLayout(t, targetParams) }
-            t.alpha = 1f
-        }
+        setTargetsTouchable(true)
         if (::playBtn.isInitialized) playBtn.text = "▶"
         if (panel != null) updateInfo()
     }
@@ -199,15 +246,21 @@ class AutoClickService : AccessibilityService() {
         runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: lastEventPkg
 
     private fun tick() {
-        if (!running) return
-        val t = target ?: return
+        if (!running || targets.isEmpty()) return
+
+        val timer = prefs.timerMinutes
+        if (timer > 0 && SystemClock.uptimeMillis() - runStart >= timer * 60_000L) {
+            stopClicking(); toast("Minuterie terminée : $timer min"); return
+        }
 
         if (prefs.onlyInTargetApp && currentForegroundPkg() != targetPkg) {
-            info.text = "En pause : $targetLabel n'est pas à l'écran"
+            info.text = "En pause : $targetLabel\nn'est pas à l'écran"
             handler.postDelayed(::tick, prefs.intervalMs)
             return
         }
 
+        val t = targets[nextTarget % targets.size].view
+        nextTarget = (nextTarget + 1) % targets.size
         val loc = IntArray(2)
         t.getLocationOnScreen(loc)
         val cx = (loc[0] + t.width / 2f).coerceAtLeast(0f)
@@ -216,7 +269,7 @@ class AutoClickService : AccessibilityService() {
         tickStart = SystemClock.uptimeMillis()
         val path = Path().apply { moveTo(cx, cy) }
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 40))
+            .addStroke(GestureDescription.StrokeDescription(path, 0, prefs.pressMs))
             .build()
 
         val next = object : GestureResultCallback() {
@@ -252,8 +305,20 @@ class AutoClickService : AccessibilityService() {
     private fun updateInfo() {
         val max = prefs.maxClicks
         val total = if (max == 0) "∞" else max.toString()
-        info.text = "$targetLabel\n${prefs.clicksPerMinute} clics/min\n$clicks / $total clics"
+        val points = if (targets.size > 1) " · ${targets.size} points" else ""
+        info.text = "$targetLabel\n${prefs.clicksPerMinute} clics/min$points\n$clicks / $total clics"
     }
+
+    // ------------------------------------------------------------------ helpers
+
+    private fun smallButton(label: String, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+        setPadding(0, 0, 0, 0)
+        setOnClickListener { onClick() }
+    }
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }

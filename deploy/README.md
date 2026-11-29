@@ -1,12 +1,13 @@
 # Site d'Auto Clicker sur le VPS
 
 Un conteneur nginx, derrière le **Traefik déjà en place** sur le VPS (le même que pour AgriPedia et les autres apps),
-sert le dossier `site/` du dépôt. L'application n'a **pas d'API** et pas d'accès à Internet.
+sert le dossier `site/` du dépôt. L'application n'a **pas d'API** (Internet sert seulement aux publicités AdMob et à l'achat Pro via Google Play).
 
 | Adresse | Contenu |
 |---|---|
 | `https://autoclics.creationapp.academy/` | Page d'accueil |
 | `https://autoclics.creationapp.academy/privacy` | Politique de confidentialité (EN, FR, AR), ouverte depuis l'app et déclarée sur Google Play |
+| `https://autoclics.creationapp.academy/app-ads.txt` | Fichier AdMob (`google.com, pub-7488746561313974, DIRECT, f08c47fec0942fa0`) |
 
 ## 1. DNS
 
@@ -28,8 +29,8 @@ cd deploy
 cp .env.example .env                     # valeurs identiques aux autres apps
 docker compose up -d
 docker compose ps                        # le service "web" doit être "healthy"
-curl -sI https://autoclics.creationapp.academy/privacy | head -1
-# HTTP/2 200
+curl https://autoclics.creationapp.academy/app-ads.txt
+# google.com, pub-7488746561313974, DIRECT, f08c47fec0942fa0
 ```
 
 Le projet Docker s'appelle `autoclics` et son routeur Traefik `autoclics` : aucun conflit avec les autres apps.

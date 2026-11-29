@@ -2,9 +2,23 @@
 
 Simule des clics automatiques à l'endroit voulu, dans l'application de votre choix.
 
+## Gratuit / Pro
+
+| | Gratuit | Pro (achat unique `autoclics_pro`) |
+|---|---|---|
+| Publicité | bannière AdMob en bas de l'écran principal | aucune |
+| Points de clic | 1 | jusqu'à 10, touchés à tour de rôle |
+| Clics par minute | 1 à 1200 | 1 à 1200 |
+| Durée d'appui | 40 ms | 10 ms à 5 s (appui long) |
+| Minuterie d'arrêt | — | oui |
+
+Les annonces ne s'affichent jamais par-dessus les autres applications. En Europe, le consentement est demandé
+d'abord (Google UMP). Les builds debug affichent toujours les annonces de test, et un **appui long sur le titre**
+active/désactive Pro pour tester sans acheter (debug uniquement).
+
 ## Installation
-1. Copiez `AutoClicker.apk` sur le téléphone et ouvrez-le (autorisez « sources inconnues »).
-2. Ouvrez **Auto Clicker** et touchez **Activer le service d'accessibilité**,
+1. Installez l'APK (ou la version Google Play).
+2. Ouvrez **Auto Clicker** et touchez **Activer le service d'accessibilité**, acceptez l'explication,
    puis activez « Auto Clicker » dans Réglages › Accessibilité.
    (Android 13+ : si l'option est grisée, allez dans Réglages › Applis › Auto Clicker › ⋮ ›
    « Autoriser les paramètres restreints ».)
@@ -13,7 +27,9 @@ Simule des clics automatiques à l'endroit voulu, dans l'application de votre ch
 1. Réglez le nombre de **clics par minute** (1 à 1200) et le nombre de clics (0 = illimité).
 2. Touchez une application dans la liste : elle s'ouvre avec une **cible bleue** et un **panneau**.
 3. Glissez la cible à l'endroit à cliquer, puis touchez **▶**.
-4. **−** / **+** changent les clics par minute en direct. **⏸** met en pause, **✕** ferme la cible. Pour déplacer la cible, mettez d'abord en pause.
+4. **−** / **+** changent les clics par minute en direct. **⏸** met en pause, **✕** ferme tout.
+   Pour déplacer une cible, mettez d'abord en pause.
+5. Pro : **＋ point** / **－ point** ajoutent ou retirent des cibles numérotées, cliquées dans l'ordre.
 
 Option « Cliquer seulement quand l'appli choisie est à l'écran » : les clics s'arrêtent
 automatiquement si vous quittez l'application choisie.
@@ -55,7 +71,9 @@ git pull
 
 ## Fichiers principaux
 - `app/src/main/java/com/autoclicker/app/AutoClickService.kt` — service d'accessibilité : cible flottante + clics via `dispatchGesture()`
-- `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, liste des applications, écran d'accord
+- `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, version Pro, liste des applications, écran d'accord
+- `app/src/main/java/com/autoclicker/app/BillingManager.kt` — achat Pro via Google Play Billing (vérifié à chaque ouverture)
+- `app/src/main/java/com/autoclicker/app/AdsManager.kt` — consentement UMP et bannière AdMob (version gratuite)
 - `site/` — page d'accueil et politique de confidentialité, servies sur https://autoclics.creationapp.academy
   (`/privacy`) par `deploy/` (nginx derrière Traefik sur le VPS, voir `deploy/README.md`)
-- `play-store/` — fiche du Play Store
+- `play-store/FICHE_PLAY_STORE.md` — publication : AdMob, produit Pro, fiche, déclarations
