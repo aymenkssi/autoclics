@@ -46,7 +46,16 @@ class AdsManager(private val activity: Activity, private val container: FrameLay
         get() = consent.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
+    private var started = false
+
+    /** Démarre les publicités (consentement puis SDK) ; sans effet si c'est déjà fait. */
     fun start(onConsentUpdated: () -> Unit) {
+        if (started) {
+            // Retour à la version gratuite pendant la session : on recharge les annonces.
+            if (sdkStarted.get()) { loadBanner(); loadAppOpen() }
+            return
+        }
+        started = true
         consent.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), {
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
                 onConsentUpdated()

@@ -50,8 +50,16 @@ class Prefs(context: Context) {
      * à chaque ouverture de l'application (BillingManager).
      */
     var isPro: Boolean
-        get() = sp.getBoolean("pro", false)
+        get() = sp.getBoolean("pro", false) || (BuildConfig.DEBUG && debugTakbiss)
         set(v) = sp.edit().putBoolean("pro", v).apply()
+
+    /**
+     * Builds debug uniquement : active Takbiss pour tester sans acheter.
+     * Séparé de l'achat, pour que la vérification Google Play au lancement ne l'efface pas.
+     */
+    var debugTakbiss: Boolean
+        get() = BuildConfig.DEBUG && sp.getBoolean("debug_takbiss", false)
+        set(v) = sp.edit().putBoolean("debug_takbiss", v).apply()
 
     /** Durée d'appui de chaque clic, en ms (Takbiss ; 40 ms en version gratuite). */
     var pressMs: Long

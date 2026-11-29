@@ -50,6 +50,7 @@ class MainActivity : Activity() {
     private lateinit var pressInput: EditText
     private lateinit var timerInput: EditText
     private lateinit var proSettings: LinearLayout
+    private var debugBtn: Button? = null
     private lateinit var cycleOn: CheckBox
     private lateinit var cycleBox: LinearLayout
     private lateinit var clickFields: PhaseFields
@@ -90,11 +91,21 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(8))
         }
-        // Builds de développement : un appui long sur le titre active/désactive Takbiss (tests sans achat).
-        if (BuildConfig.DEBUG) title.setOnLongClickListener {
-            prefs.isPro = !prefs.isPro; refreshPro(); true
-        }
         root.addView(title)
+
+        // Builds debug uniquement : bouton pour activer/désactiver Takbiss sans acheter.
+        if (BuildConfig.DEBUG) {
+            debugBtn = Button(this).apply {
+                setOnClickListener {
+                    prefs.debugTakbiss = !prefs.debugTakbiss
+                    onProChanged()
+                    Toast.makeText(context,
+                        if (prefs.isPro) "Mode test : Takbiss activé" else "Mode test : version gratuite",
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
+            root.addView(debugBtn)
+        }
 
         status = TextView(this).apply { textSize = 15f }
         enableBtn = Button(this).apply {
@@ -216,12 +227,13 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ Takbiss (version payante)
 
     private fun onProChanged() {
-        if (prefs.isPro) ads.removeAds()
+        if (prefs.isPro) ads.removeAds() else ads.start { refreshPro() }
         refreshPro()
     }
 
     private fun refreshPro() {
         val pro = prefs.isPro
+        debugBtn?.text = if (prefs.debugTakbiss) "🛠 Test : désactiver Takbiss" else "🛠 Test : activer Takbiss (sans achat)"
         proTitle.text = if (pro) "⭐ Takbiss activé" else "⭐ Takbiss — la version complète"
         proText.text = if (pro) "Merci ! Pas de publicité, et toutes les options sont débloquées :"
             else "Achat unique, sans abonnement :\n" +

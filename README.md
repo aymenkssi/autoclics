@@ -14,7 +14,7 @@ Simule des clics automatiques à l'endroit voulu, dans l'application de votre ch
 | Cycles clic / pause | — | clique X s, s'arrête Y s, recommence jusqu'à ⏸ ; durées fixes ou aléatoires (min–max) |
 
 Les annonces ne s'affichent jamais par-dessus les autres applications. En Europe, le consentement est demandé
-d'abord (Google UMP). Les builds debug affichent toujours les annonces de test, et un **appui long sur le titre**
+d'abord (Google UMP). Les builds debug affichent toujours les annonces de test, et le bouton **« 🛠 Test : activer Takbiss »**
 active/désactive Takbiss pour tester sans acheter (debug uniquement).
 
 ## Installation
