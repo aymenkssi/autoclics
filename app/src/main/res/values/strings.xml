@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Auto Clicker</string>
+    <string name="service_description">Permet à Auto Clicker de simuler des clics à l\'endroit choisi, dans l\'application que vous avez sélectionnée. Aucune donnée n\'est lue ni envoyée.</string>
+</resources>
