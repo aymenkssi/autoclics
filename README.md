@@ -1,10 +1,10 @@
-# Auto Clicker (Android)
+# Takbiss Auto Clicker (Android)
 
 Simule des clics automatiques à l'endroit voulu, dans l'application de votre choix.
 
 ## Gratuit / Takbiss
 
-| | Gratuit | **Takbiss** (version payante, achat unique `autoclics_takbiss`) |
+| | Gratuit | **Takbiss Pro** (version payante, achat unique `autoclics_takbiss`) |
 |---|---|---|
 | Publicité | bannière AdMob en bas de l'écran principal + annonce d'ouverture au retour dans l'appli (max 1 / 10 min) | aucune |
 | Points de clic | 1 | jusqu'à 10, touchés à tour de rôle |
@@ -14,14 +14,14 @@ Simule des clics automatiques à l'endroit voulu, dans l'application de votre ch
 | Cycles clic / pause | — | clique X s, s'arrête Y s, recommence jusqu'à ⏸ ; durées fixes ou aléatoires (min–max) |
 
 Les annonces ne s'affichent jamais par-dessus les autres applications. En Europe, le consentement est demandé
-d'abord (Google UMP). Les builds debug affichent toujours les annonces de test, et le bouton **« 🛠 Test : activer Takbiss »**
-active/désactive Takbiss pour tester sans acheter (debug uniquement).
+d'abord (Google UMP). Les builds debug affichent toujours les annonces de test, et le bouton **« 🛠 Test : activer Takbiss Pro »**
+active/désactive Takbiss Pro pour tester sans acheter (debug uniquement).
 
 ## Installation
 1. Installez l'APK (ou la version Google Play).
-2. Ouvrez **Auto Clicker** et touchez **Activer le service d'accessibilité**, acceptez l'explication,
-   puis activez « Auto Clicker » dans Réglages › Accessibilité.
-   (Android 13+ : si l'option est grisée, allez dans Réglages › Applis › Auto Clicker › ⋮ ›
+2. Ouvrez **Takbiss** et touchez **Activer le service d'accessibilité**, acceptez l'explication,
+   puis activez « Takbiss » dans Réglages › Accessibilité.
+   (Android 13+ : si l'option est grisée, allez dans Réglages › Applis › Takbiss › ⋮ ›
    « Autoriser les paramètres restreints ».)
 
 ## Utilisation
@@ -30,8 +30,8 @@ active/désactive Takbiss pour tester sans acheter (debug uniquement).
 3. Glissez la cible à l'endroit à cliquer, puis touchez **▶**.
 4. **−** / **+** changent les clics par minute en direct. **⏸** met en pause, **✕** ferme tout.
    Pour déplacer une cible, mettez d'abord en pause.
-5. Takbiss : **＋ point** / **－ point** ajoutent ou retirent des cibles numérotées, cliquées dans l'ordre.
-6. Takbiss : avec « Cycles clic / pause », le panneau affiche le temps restant avant la pause ou la reprise.
+5. Takbiss Pro : **＋ point** / **－ point** ajoutent ou retirent des cibles numérotées, cliquées dans l'ordre.
+6. Takbiss Pro : avec « Cycles clic / pause », le panneau affiche le temps restant avant la pause ou la reprise.
 
 Option « Cliquer seulement quand l'appli choisie est à l'écran » : les clics s'arrêtent
 automatiquement si vous quittez l'application choisie.
@@ -73,9 +73,9 @@ git pull
 
 ## Fichiers principaux
 - `app/src/main/java/com/autoclicker/app/AutoClickService.kt` — service d'accessibilité : cible flottante + clics via `dispatchGesture()`
-- `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, version Takbiss, liste des applications, écran d'accord
-- `app/src/main/java/com/autoclicker/app/BillingManager.kt` — achat Takbiss via Google Play Billing (vérifié à chaque ouverture)
+- `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, version Takbiss Pro, liste des applications, écran d'accord
+- `app/src/main/java/com/autoclicker/app/BillingManager.kt` — achat Takbiss Pro via Google Play Billing (vérifié à chaque ouverture)
 - `app/src/main/java/com/autoclicker/app/AdsManager.kt` — consentement UMP et bannière AdMob (version gratuite)
 - `site/` — page d'accueil et politique de confidentialité, servies sur https://autoclics.creationapp.academy
   (`/privacy`) par `deploy/` (nginx derrière Traefik sur le VPS, voir `deploy/README.md`)
-- `play-store/FICHE_PLAY_STORE.md` — publication : AdMob, produit Takbiss, fiche, déclarations
+- `play-store/` — dossier de publication Google Play : textes, images, déclarations, marche à suivre (`play-store/README.md`)

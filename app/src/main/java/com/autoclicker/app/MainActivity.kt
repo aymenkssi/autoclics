@@ -22,21 +22,25 @@ import android.view.WindowInsets
 import android.widget.*
 
 /**
- * Écran principal : réglages, version Takbiss (payante), liste des applications installées.
+ * Écran principal : réglages, version Takbiss Pro (payante), liste des applications installées.
  * Toucher une application l'ouvre et affiche la cible flottante par-dessus.
  */
 class MainActivity : Activity() {
 
     companion object {
         const val PRIVACY_URL = "https://autoclics.creationapp.academy/privacy"
+
+        /** Tests uniquement (captures du Play Store) : écran sans publicité ni connexion à Google Play. */
+        @JvmField var storeCaptureMode = false
         private val BLUE = Color.rgb(30, 99, 184)
     }
 
     private data class AppEntry(val label: String, val pkg: String, val icon: Drawable)
 
     private lateinit var prefs: Prefs
-    private lateinit var billing: BillingManager
-    private lateinit var ads: AdsManager
+    // Nuls pendant les captures du Play Store (pas de publicité ni de Google Play dans les tests).
+    private var billing: BillingManager? = null
+    private var ads: AdsManager? = null
 
     private lateinit var status: TextView
     private lateinit var enableBtn: Button
@@ -87,20 +91,20 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = getString(R.string.app_name); textSize = 22f; setTextColor(Color.BLACK)
+            text = "Takbiss Auto Clicker"; textSize = 22f; setTextColor(Color.BLACK)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(8))
         }
         root.addView(title)
 
         // Builds debug uniquement : bouton pour activer/désactiver Takbiss sans acheter.
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG && !storeCaptureMode) {
             debugBtn = Button(this).apply {
                 setOnClickListener {
                     prefs.debugTakbiss = !prefs.debugTakbiss
                     onProChanged()
                     Toast.makeText(context,
-                        if (prefs.isPro) "Mode test : Takbiss activé" else "Mode test : version gratuite",
+                        if (prefs.isPro) "Mode test : Takbiss Pro activé" else "Mode test : version gratuite",
                         Toast.LENGTH_SHORT).show()
                 }
             }
@@ -129,7 +133,7 @@ class MainActivity : Activity() {
         }
         root.addView(onlyTarget)
 
-        // ---- Version Takbiss (payante) ----
+        // ---- Version Takbiss Pro (payante) ----
         proBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -188,7 +192,7 @@ class MainActivity : Activity() {
         appList.addView(TextView(this).apply { text = "Chargement…"; setPadding(0, dp(8), 0, dp(8)) })
 
         // ---- Liens ----
-        adPrivacy = link("Options de confidentialité des annonces") { ads.showPrivacyOptions { refreshPro() } }
+        adPrivacy = link("Options de confidentialité des annonces") { ads?.showPrivacyOptions { refreshPro() } }
         root.addView(adPrivacy)
         root.addView(link("Politique de confidentialité") {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
@@ -197,10 +201,11 @@ class MainActivity : Activity() {
 
         setContentView(outer)
 
-        ads = AdsManager(this, adContainer)
-        billing = BillingManager(this, prefs) { onProChanged() }
-        billing.start()
-        if (!prefs.isPro) ads.start { refreshPro() }
+        if (!storeCaptureMode) {
+            ads = AdsManager(this, adContainer)
+            billing = BillingManager(this, prefs) { onProChanged() }.also { it.start() }
+            if (!prefs.isPro) ads?.start { refreshPro() }
+        }
         refreshPro()
         loadApps()
     }
@@ -208,33 +213,33 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         // Version gratuite : annonce « ouverture d'application » au retour dans Auto Clicker (max 1 / 10 min).
-        ads.maybeShowAppOpen()
+        ads?.maybeShowAppOpen()
     }
 
     override fun onResume() {
         super.onResume()
         val on = AutoClickService.instance != null
         status.text = if (on) "✅ Service actif — choisissez une application ci-dessous."
-                      else "⚠️ Le service d'accessibilité est désactivé.\nActivez « Auto Clicker » dans les réglages d'accessibilité."
+                      else "⚠️ Le service d'accessibilité est désactivé.\nActivez « Takbiss » dans les réglages d'accessibilité."
         enableBtn.visibility = if (on) View.GONE else View.VISIBLE
-        ads.onResume()
+        ads?.onResume()
     }
 
-    override fun onPause() { saveSettings(); ads.onPause(); super.onPause() }
+    override fun onPause() { saveSettings(); ads?.onPause(); super.onPause() }
 
-    override fun onDestroy() { ads.onDestroy(); billing.end(); super.onDestroy() }
+    override fun onDestroy() { ads?.onDestroy(); billing?.end(); super.onDestroy() }
 
     // ------------------------------------------------------------------ Takbiss (version payante)
 
     private fun onProChanged() {
-        if (prefs.isPro) ads.removeAds() else ads.start { refreshPro() }
+        if (prefs.isPro) ads?.removeAds() else ads?.start { refreshPro() }
         refreshPro()
     }
 
     private fun refreshPro() {
         val pro = prefs.isPro
-        debugBtn?.text = if (prefs.debugTakbiss) "🛠 Test : désactiver Takbiss" else "🛠 Test : activer Takbiss (sans achat)"
-        proTitle.text = if (pro) "⭐ Takbiss activé" else "⭐ Takbiss — la version complète"
+        debugBtn?.text = if (prefs.debugTakbiss) "🛠 Test : désactiver Takbiss Pro" else "🛠 Test : activer Takbiss Pro (sans achat)"
+        proTitle.text = if (pro) "⭐ Takbiss Pro activé" else "⭐ Takbiss Pro — la version complète"
         proText.text = if (pro) "Merci ! Pas de publicité, et toutes les options sont débloquées :"
             else "Achat unique, sans abonnement :\n" +
                  "• aucune publicité\n" +
@@ -243,16 +248,16 @@ class MainActivity : Activity() {
                  "• durée d'appui réglable (appui long)\n" +
                  "• arrêt automatique après un temps choisi"
         buyBtn.visibility = if (pro) View.GONE else View.VISIBLE
-        buyBtn.text = billing.price?.let { "Passer à Takbiss – $it" } ?: "Passer à Takbiss"
+        buyBtn.text = billing?.price?.let { "Passer à Takbiss Pro – $it" } ?: "Passer à Takbiss Pro"
         proSettings.visibility = if (pro) View.VISIBLE else View.GONE
-        adPrivacy.visibility = if (!pro && ads.privacyOptionsRequired) View.VISIBLE else View.GONE
+        adPrivacy.visibility = if (!pro && ads?.privacyOptionsRequired == true) View.VISIBLE else View.GONE
     }
 
     private fun buyPro() {
-        if (!billing.buy(this)) {
+        if (billing?.buy(this) != true) {
             Toast.makeText(this, "Achat indisponible pour le moment. Vérifiez votre connexion et votre compte Google Play.",
                 Toast.LENGTH_LONG).show()
-            billing.start()
+            billing?.start()
         }
     }
 
@@ -312,7 +317,7 @@ class MainActivity : Activity() {
         if (service == null) {
             AlertDialog.Builder(this)
                 .setTitle("Service désactivé")
-                .setMessage("Pour simuler des clics, activez « Auto Clicker » dans Réglages › Accessibilité.")
+                .setMessage("Pour simuler des clics, activez « Takbiss » dans Réglages › Accessibilité.")
                 .setPositiveButton("Continuer") { _, _ -> openAccessibilitySettings() }
                 .setNegativeButton("Annuler", null)
                 .show()
@@ -338,13 +343,13 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Utilisation du service d'accessibilité")
             .setMessage(
-                "Auto Clicker utilise l'API AccessibilityService d'Android pour :\n\n" +
+                "Takbiss utilise l'API AccessibilityService d'Android pour :\n\n" +
                 "• simuler des touchers aux endroits que VOUS placez à l'écran, à la vitesse que VOUS choisissez ;\n" +
                 "• afficher la cible et le panneau de contrôle par-dessus les autres applications ;\n" +
                 "• savoir quelle application est au premier plan, pour mettre les clics en pause " +
                 "si vous quittez l'application choisie.\n\n" +
-                "Auto Clicker ne lit pas le contenu de vos écrans et n'envoie aucune de ces informations. " +
-                "Internet sert uniquement aux publicités de la version gratuite et à l'achat de la version Takbiss.\n\n" +
+                "Takbiss ne lit pas le contenu de vos écrans et n'envoie aucune de ces informations. " +
+                "Internet sert uniquement aux publicités de la version gratuite et à l'achat de Takbiss Pro.\n\n" +
                 "Les clics ne se lancent que lorsque vous appuyez sur ▶."
             )
             .setPositiveButton("J'accepte") { _, _ ->

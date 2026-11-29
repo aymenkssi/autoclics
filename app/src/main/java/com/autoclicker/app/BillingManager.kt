@@ -17,7 +17,7 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 
 /**
- * Achat unique « Takbiss » (version payante) via Google Play Billing.
+ * Achat unique « Takbiss Pro » (version payante) via Google Play Billing.
  *  - au démarrage : récupère le prix et revérifie les achats (restauration automatique)
  *  - buy() : ouvre la fenêtre de paiement Google Play
  * Le résultat est enregistré dans Prefs.isPro et signalé par onChanged().

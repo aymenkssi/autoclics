@@ -1,4 +1,4 @@
-# Site d'Auto Clicker sur le VPS
+# Site de Takbiss Auto Clicker sur le VPS
 
 Un conteneur nginx, derrière le **Traefik déjà en place** sur le VPS (le même que pour AgriPedia et les autres apps),
 sert le dossier `site/` du dépôt. L'application n'a **pas d'API** (Internet sert seulement aux publicités AdMob et à l'achat Pro via Google Play).

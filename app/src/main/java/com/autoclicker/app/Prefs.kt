@@ -46,7 +46,7 @@ class Prefs(context: Context) {
     // ---------------------------------------------------------------- Takbiss (version payante)
 
     /**
-     * Version Takbiss achetée. Copie locale de l'état Google Play : elle est revérifiée
+     * Version Takbiss Pro achetée. Copie locale de l'état Google Play : elle est revérifiée
      * à chaque ouverture de l'application (BillingManager).
      */
     var isPro: Boolean
@@ -54,19 +54,19 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("pro", v).apply()
 
     /**
-     * Builds debug uniquement : active Takbiss pour tester sans acheter.
+     * Builds debug uniquement : active Takbiss Pro pour tester sans acheter.
      * Séparé de l'achat, pour que la vérification Google Play au lancement ne l'efface pas.
      */
     var debugTakbiss: Boolean
         get() = BuildConfig.DEBUG && sp.getBoolean("debug_takbiss", false)
         set(v) = sp.edit().putBoolean("debug_takbiss", v).apply()
 
-    /** Durée d'appui de chaque clic, en ms (Takbiss ; 40 ms en version gratuite). */
+    /** Durée d'appui de chaque clic, en ms (Takbiss Pro ; 40 ms en version gratuite). */
     var pressMs: Long
         get() = if (isPro) sp.getLong("press_ms", DEFAULT_PRESS_MS) else DEFAULT_PRESS_MS
         set(v) = sp.edit().putLong("press_ms", v.coerceIn(MIN_PRESS_MS, MAX_PRESS_MS)).apply()
 
-    /** Arrêt automatique après N minutes, 0 = jamais (Takbiss). */
+    /** Arrêt automatique après N minutes, 0 = jamais (Takbiss Pro). */
     var timerMinutes: Int
         get() = if (isPro) sp.getInt("timer_min", 0) else 0
         set(v) = sp.edit().putInt("timer_min", v.coerceAtLeast(0)).apply()
@@ -107,7 +107,7 @@ class Prefs(context: Context) {
         fun describe(): String = if (random && maxSeconds > minSeconds) "$minSeconds à $maxSeconds s" else "$minSeconds s"
     }
 
-    /** Valeurs brutes (pour remplir les champs même si Takbiss n'est pas actif). */
+    /** Valeurs brutes (pour remplir les champs même si Takbiss Pro n'est pas actif). */
     val rawPressMs: Long get() = sp.getLong("press_ms", DEFAULT_PRESS_MS)
     val rawTimerMinutes: Int get() = sp.getInt("timer_min", 0)
 }
