@@ -4,3 +4,6 @@ local.properties
 upload-key.jks
 keystore.properties
 *.aab
+
+# Variables du déploiement sur le VPS
+.env

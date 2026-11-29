@@ -4,6 +4,15 @@
 **Identifiant de l'application** : `com.aymen.autoclics` (même convention que Survivor).
 Il ne pourra plus changer après le premier envoi : modifiez `applicationId` dans `app/build.gradle.kts` AVANT si besoin.
 
+## Adresses à renseigner dans la Play Console
+| Champ | Valeur |
+|---|---|
+| Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
+| Site web | `https://autoclics.creationapp.academy` |
+| E-mail | `aymenkssi@gmail.com` |
+
+Avant l'envoi, mettre le site en ligne (`deploy/README.md`) et vérifier que `/privacy` s'ouvre.
+
 ## Idées de noms (à vérifier sur le Play Store et l'INPI avant de choisir)
 - TapPilot – Clics automatiques
 - Clikko : clic automatique

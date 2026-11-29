@@ -4,8 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.ActivityNotFoundException
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
@@ -22,6 +24,10 @@ import android.widget.*
  * Toucher une application l'ouvre et affiche la cible flottante par-dessus.
  */
 class MainActivity : Activity() {
+
+    companion object {
+        const val PRIVACY_URL = "https://autoclics.creationapp.academy/privacy"
+    }
 
     private data class AppEntry(val label: String, val pkg: String, val icon: Drawable)
 
@@ -99,6 +105,18 @@ class MainActivity : Activity() {
             }
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+
+        root.addView(TextView(this).apply {
+            text = "Politique de confidentialité"
+            setTextColor(Color.rgb(30, 99, 184))
+            paint.isUnderlineText = true
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(12))
+            setOnClickListener {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+                catch (_: ActivityNotFoundException) { Toast.makeText(context, PRIVACY_URL, Toast.LENGTH_LONG).show() }
+            }
         })
 
         setContentView(root)

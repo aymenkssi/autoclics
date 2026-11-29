@@ -9,8 +9,8 @@ android {
         applicationId = "com.aymen.autoclics"   // définitif après le 1er envoi sur Google Play
         minSdk = 24          // dispatchGesture() existe depuis Android 7.0
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     // La signature release est fournie par scripts/build-vps.sh (clé dans ~/.autoclics/ sur le VPS).
     buildTypes {

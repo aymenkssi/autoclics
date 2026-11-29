@@ -1,0 +1,39 @@
+# Auto Clicker website on the VPS that already runs Traefik (same setup as the other apps):
+# the site/ folder served by nginx (home page, privacy policy).
+# No published port: Traefik routes and certifies ${DOMAIN}.
+# Usage: cp .env.example .env, then `docker compose up -d`.
+name: autoclics
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ../site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [traefik]
+    # Traefik only routes to a healthy container. 127.0.0.1, not localhost (BusyBox wget may use ::1).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/privacy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK}
+      - traefik.http.routers.autoclics.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.autoclics.entrypoints=${TRAEFIK_ENTRYPOINT}
+      - traefik.http.routers.autoclics.tls=true
+      - traefik.http.routers.autoclics.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.autoclics.middlewares=autoclics-headers
+      - traefik.http.services.autoclics.loadbalancer.server.port=80
+      - traefik.http.middlewares.autoclics-headers.headers.stsSeconds=31536000
+      - traefik.http.middlewares.autoclics-headers.headers.contentTypeNosniff=true
+
+networks:
+  # The network the Traefik container is attached to (see `docker network ls`).
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK}

@@ -56,4 +56,6 @@ git pull
 ## Fichiers principaux
 - `app/src/main/java/com/autoclicker/app/AutoClickService.kt` — service d'accessibilité : cible flottante + clics via `dispatchGesture()`
 - `app/src/main/java/com/autoclicker/app/MainActivity.kt` — réglages, liste des applications, écran d'accord
-- `play-store/` — fiche du Play Store et politique de confidentialité
+- `site/` — page d'accueil et politique de confidentialité, servies sur https://autoclics.creationapp.academy
+  (`/privacy`) par `deploy/` (nginx derrière Traefik sur le VPS, voir `deploy/README.md`)
+- `play-store/` — fiche du Play Store
