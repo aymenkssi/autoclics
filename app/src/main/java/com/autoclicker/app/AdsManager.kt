@@ -62,7 +62,7 @@ class AdsManager(private val activity: Activity, private val container: FrameLay
         banner?.loadAd(AdRequest.Builder().build())
     }
 
-    /** Appelé quand Pro est activé : retire la bannière. */
+    /** Appelé quand Takbiss est activé : retire la bannière. */
     fun removeAds() {
         banner?.destroy(); banner = null
         container.removeAllViews()

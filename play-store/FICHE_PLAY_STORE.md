@@ -5,8 +5,8 @@
 | Élément | Valeur |
 |---|---|
 | Identifiant (définitif après le 1er envoi) | `com.aymen.autoclics` |
-| Modèle | **Gratuit avec publicité** + achat unique **Pro** (sans publicité, options en plus) |
-| Produit intégré Pro | ID `autoclics_pro`, type **produit unique (non consommable)** |
+| Modèle | **Gratuit avec publicité** + achat unique **Takbiss**, la version payante (sans publicité, options en plus) |
+| Produit intégré Takbiss | ID `autoclics_takbiss`, type **produit unique (non consommable)** |
 | AdMob · éditeur | `pub-7488746561313974` (même compte qu'AgriPedia) |
 | AdMob · ID d'application | **à créer**, puis à mettre dans `ADMOB_APP_ID` (`app/build.gradle.kts`) |
 | AdMob · bloc bannière « Bannière bas » | **à créer**, puis à mettre dans `ADMOB_BANNER_ID` (`app/build.gradle.kts`) |
@@ -15,9 +15,9 @@
 | Règles de confidentialité | `https://autoclics.creationapp.academy/privacy` |
 | E-mail | `aymenkssi@gmail.com` |
 
-### Gratuit / Pro
+### Gratuit / Takbiss
 
-| | Gratuit | Pro |
+| | Gratuit | Takbiss |
 |---|---|---|
 | Publicité | bannière en bas de l'écran principal | **aucune** |
 | Points de clic | 1 | **jusqu'à 10, enchaînés** |
@@ -25,6 +25,7 @@
 | Nombre de clics, pause hors de l'appli | oui | oui |
 | Durée d'appui (appui long) | 40 ms fixe | **10 ms à 5 s** |
 | Arrêt automatique (minuterie) | — | **oui** |
+| Cycles clic / pause | — | **clique X s, s'arrête Y s, recommence jusqu'à ⏸ (durées fixes ou aléatoires)** |
 
 ---
 
@@ -38,7 +39,7 @@
      Tant qu'ils sont vides, `build-vps.sh` prévient que le build affiche les annonces **de test**.
    - **Confidentialité et messages** › **Réglementations européennes** › **Créer un message** pour Auto Clicker
      (français, anglais, arabe) › **Publier**. Sans ce message, presque aucune annonce n'est diffusée en Europe.
-3. **Profil de paiement** dans la Play Console (Paramètres › Profil de paiement) : obligatoire pour vendre Pro.
+3. **Profil de paiement** dans la Play Console (Paramètres › Profil de paiement) : obligatoire pour vendre Takbiss.
 
 ## 1. Construire sur le VPS
 
@@ -48,12 +49,12 @@ cd /opt/apps/autoclics && git pull && ./scripts/build-vps.sh all
 
 Fichiers : `~/builds/autoclics/autoclics-<version>-<code>.aab` (+ `-mapping.txt`, à envoyer avec le bundle).
 
-## 2. Créer le produit Pro
+## 2. Créer le produit Takbiss
 
 Le produit ne peut être créé qu'**après** le premier envoi d'un `.aab` (même en test interne) :
 **Monétiser** › **Produits** › **Produits intégrés** › **Créer un produit**
-- ID : `autoclics_pro` (exactement)
-- Nom : « Auto Clicker Pro » · Description : « Sans publicité, jusqu'à 10 points, appui long, minuterie »
+- ID : `autoclics_takbiss` (exactement)
+- Nom : « Takbiss » · Description : « Sans publicité, cycles clic/pause, jusqu'à 10 points, appui long, minuterie »
 - Prix : au choix (ex. 2,99 €) › **Activer**
 
 Pour tester l'achat sans payer : **Paramètres** › **Test des licences** › ajouter votre Gmail.
@@ -80,8 +81,9 @@ Placez une cible à l'endroit voulu, choisissez la vitesse en clics par minute, 
 • Pause automatique si vous quittez l'application choisie
 • Panneau de contrôle compact et déplaçable
 
-★ VERSION PRO (achat unique, sans abonnement)
+★ TAKBISS, LA VERSION COMPLÈTE (achat unique, sans abonnement)
 • Aucune publicité
+• Cycles clic / pause : cliquez pendant un temps, faites une pause, recommencez, avec des durées fixes ou aléatoires
 • Jusqu'à 10 points de clic, touchés à tour de rôle
 • Durée d'appui réglable, pour les appuis longs
 • Arrêt automatique après le temps choisi
@@ -143,7 +145,7 @@ Catégorie : **Outils**. Coordonnées : e-mail `aymenkssi@gmail.com`, site `http
 
 1. **Tester et publier** › **Test interne** › **Créer une version** : importer le `.aab` et son `-mapping.txt`,
    ajouter votre Gmail aux testeurs, installer depuis le lien de test.
-2. Créer le produit `autoclics_pro` (étape 2) et vérifier l'achat avec un compte de test de licence.
+2. Créer le produit `autoclics_takbiss` (étape 2) et vérifier l'achat avec un compte de test de licence.
 3. **Comptes récents** : test fermé avec **au moins 12 testeurs** pendant **14 jours d'affilée**,
    puis **Demander l'accès à la production**.
 

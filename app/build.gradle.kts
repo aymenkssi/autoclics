@@ -19,10 +19,10 @@ android {
         applicationId = "com.aymen.autoclics"   // définitif après le 1er envoi sur Google Play
         minSdk = 24          // dispatchGesture() existe depuis Android 7.0
         targetSdk = 36
-        versionCode = 5
-        versionName = "2.0"
-        // Achat intégré « Pro » (produit unique, à créer dans la Play Console avec cet ID).
-        buildConfigField("String", "PRO_PRODUCT_ID", "\"autoclics_pro\"")
+        versionCode = 6
+        versionName = "2.1"
+        // Achat intégré « Takbiss » (version payante ; produit unique à créer dans la Play Console avec cet ID).
+        buildConfigField("String", "PRO_PRODUCT_ID", "\"autoclics_takbiss\"")
     }
     // La signature release est fournie par scripts/build-vps.sh (clé dans ~/.autoclics/ sur le VPS).
     buildTypes {

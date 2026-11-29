@@ -22,7 +22,7 @@ import android.view.WindowInsets
 import android.widget.*
 
 /**
- * Écran principal : réglages, version Pro, liste des applications installées.
+ * Écran principal : réglages, version Takbiss (payante), liste des applications installées.
  * Toucher une application l'ouvre et affiche la cible flottante par-dessus.
  */
 class MainActivity : Activity() {
@@ -50,6 +50,10 @@ class MainActivity : Activity() {
     private lateinit var pressInput: EditText
     private lateinit var timerInput: EditText
     private lateinit var proSettings: LinearLayout
+    private lateinit var cycleOn: CheckBox
+    private lateinit var cycleBox: LinearLayout
+    private lateinit var clickFields: PhaseFields
+    private lateinit var pauseFields: PhaseFields
     private lateinit var adPrivacy: TextView
     private lateinit var appList: LinearLayout
     private var allApps: List<AppEntry> = emptyList()
@@ -86,7 +90,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(8))
         }
-        // Builds de développement : un appui long sur le titre active/désactive Pro (tests sans achat).
+        // Builds de développement : un appui long sur le titre active/désactive Takbiss (tests sans achat).
         if (BuildConfig.DEBUG) title.setOnLongClickListener {
             prefs.isPro = !prefs.isPro; refreshPro(); true
         }
@@ -114,7 +118,7 @@ class MainActivity : Activity() {
         }
         root.addView(onlyTarget)
 
-        // ---- Version Pro ----
+        // ---- Version Takbiss (payante) ----
         proBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -135,6 +139,26 @@ class MainActivity : Activity() {
             addView(timerInput)
             addView(label("Plusieurs points : touchez « ＋ point » dans le panneau flottant (jusqu'à ${Prefs.PRO_POINTS})."))
         }
+
+        // Cycles clic / pause
+        cycleOn = CheckBox(this).apply {
+            text = "Cycles clic / pause (jusqu'à l'appui sur ⏸)"
+            isChecked = prefs.cycleEnabledRaw
+            setOnCheckedChangeListener { _, on -> cycleBox.visibility = if (on) View.VISIBLE else View.GONE }
+        }
+        clickFields = PhaseFields("Cliquer pendant", prefs.clickPhase)
+        pauseFields = PhaseFields("Puis s'arrêter pendant", prefs.pausePhase)
+        cycleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+            addView(clickFields.view)
+            addView(pauseFields.view)
+            addView(label("Le cycle recommence ensuite, jusqu'à l'appui sur ⏸ (ou la fin de la minuterie / du nombre de clics)."))
+            visibility = if (prefs.cycleEnabledRaw) View.VISIBLE else View.GONE
+        }
+        proSettings.addView(cycleOn, 0)
+        proSettings.addView(cycleBox, 1)
+        proSettings.addView(section("Autres options").apply { textSize = 15f }, 2)
         proBox.addView(proTitle); proBox.addView(proText); proBox.addView(buyBtn); proBox.addView(proSettings)
         root.addView(proBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(16) })
@@ -183,7 +207,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() { ads.onDestroy(); billing.end(); super.onDestroy() }
 
-    // ------------------------------------------------------------------ Pro
+    // ------------------------------------------------------------------ Takbiss (version payante)
 
     private fun onProChanged() {
         if (prefs.isPro) ads.removeAds()
@@ -192,15 +216,16 @@ class MainActivity : Activity() {
 
     private fun refreshPro() {
         val pro = prefs.isPro
-        proTitle.text = if (pro) "⭐ Version Pro activée" else "⭐ Version Pro"
+        proTitle.text = if (pro) "⭐ Takbiss activé" else "⭐ Takbiss — la version complète"
         proText.text = if (pro) "Merci ! Pas de publicité, et toutes les options sont débloquées :"
             else "Achat unique, sans abonnement :\n" +
                  "• aucune publicité\n" +
+                 "• cycles clic / pause, à durées fixes ou aléatoires\n" +
                  "• jusqu'à ${Prefs.PRO_POINTS} points de clic enchaînés\n" +
                  "• durée d'appui réglable (appui long)\n" +
                  "• arrêt automatique après un temps choisi"
         buyBtn.visibility = if (pro) View.GONE else View.VISIBLE
-        buyBtn.text = billing.price?.let { "Passer à Pro – $it" } ?: "Passer à Pro"
+        buyBtn.text = billing.price?.let { "Passer à Takbiss – $it" } ?: "Passer à Takbiss"
         proSettings.visibility = if (pro) View.VISIBLE else View.GONE
         adPrivacy.visibility = if (!pro && ads.privacyOptionsRequired) View.VISIBLE else View.GONE
     }
@@ -258,6 +283,8 @@ class MainActivity : Activity() {
             pressInput.setText(prefs.pressMs.toString())
             prefs.timerMinutes = timerInput.text.toString().toIntOrNull() ?: 0
             timerInput.setText(prefs.timerMinutes.toString())
+            prefs.cycleEnabledRaw = cycleOn.isChecked
+            clickFields.save(); pauseFields.save()
         }
     }
 
@@ -299,7 +326,7 @@ class MainActivity : Activity() {
                 "• savoir quelle application est au premier plan, pour mettre les clics en pause " +
                 "si vous quittez l'application choisie.\n\n" +
                 "Auto Clicker ne lit pas le contenu de vos écrans et n'envoie aucune de ces informations. " +
-                "Internet sert uniquement aux publicités de la version gratuite et à l'achat de la version Pro.\n\n" +
+                "Internet sert uniquement aux publicités de la version gratuite et à l'achat de la version Takbiss.\n\n" +
                 "Les clics ne se lancent que lorsque vous appuyez sur ▶."
             )
             .setPositiveButton("J'accepte") { _, _ ->
@@ -309,6 +336,49 @@ class MainActivity : Activity() {
             .setNegativeButton("Refuser", null)
             .setCancelable(false)
             .show()
+    }
+
+    /** Champs d'une phase du cycle : « Fixe » (une durée) ou « Aléatoire » (entre un minimum et un maximum). */
+    private inner class PhaseFields(title: String, private val phase: Prefs.Phase) {
+        private val random = CheckBox(this@MainActivity).apply { text = "Aléatoire"; isChecked = phase.random }
+        private val min = numberField(phase.minSeconds.toString())
+        private val max = numberField(phase.maxSeconds.toString())
+        private val maxRow = row(label("à").apply { setPadding(dp(8), 0, dp(8), 0) }, max)
+        private val minLabel = label("")
+
+        val view = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label("$title (secondes)").apply { setTypeface(typeface, Typeface.BOLD) })
+            addView(random)
+            addView(row(minLabel, min, maxRow))
+        }
+
+        init {
+            random.setOnCheckedChangeListener { _, _ -> refresh() }
+            refresh()
+        }
+
+        private fun refresh() {
+            maxRow.visibility = if (random.isChecked) View.VISIBLE else View.GONE
+            minLabel.text = if (random.isChecked) "entre " else "durée fixe : "
+        }
+
+        fun save() {
+            phase.random = random.isChecked
+            phase.minSeconds = min.text.toString().toIntOrNull() ?: 1
+            phase.maxSeconds = (max.text.toString().toIntOrNull() ?: phase.minSeconds).coerceAtLeast(phase.minSeconds)
+            min.setText(phase.minSeconds.toString()); max.setText(phase.maxSeconds.toString())
+        }
+    }
+
+    private fun row(vararg views: View) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        for (v in views) {
+            // Les champs (et le groupe « à [max] ») se partagent la largeur restante.
+            if (v is EditText || v is LinearLayout) addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            else addView(v)
+        }
     }
 
     // ------------------------------------------------------------------ helpers UI
