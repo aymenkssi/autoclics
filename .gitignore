@@ -1,9 +1,19 @@
+# Gradle / Android Studio
 .gradle/
+.kotlin/
 build/
 local.properties
-upload-key.jks
-keystore.properties
+.idea/
+*.iml
+
+# Fichiers compilés (générés sur le VPS par scripts/build-vps.sh)
+*.apk
 *.aab
+
+# CLÉ DE SIGNATURE : ne jamais publier
+*.jks
+*.keystore
+keystore.properties
 
 # Variables du déploiement sur le VPS
 .env
