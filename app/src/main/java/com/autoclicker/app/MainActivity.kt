@@ -30,6 +30,13 @@ class MainActivity : Activity() {
     companion object {
         const val PRIVACY_URL = "https://autoclics.creationapp.academy/privacy"
 
+        /**
+         * Empreinte SHA-256 de « takbiss-review:<code en minuscules> » : le code d'accès des vérificateurs
+         * Google Play n'est pas écrit en clair dans le code. Pour le changer :
+         *   printf '%s' "takbiss-review:nouveaucode" | sha256sum
+         */
+        private const val ACCESS_CODE_SHA256 = "ff19a369b2eab20cb80c3b87a2f8548a345f6a97a0fecb4548b03b49902b5445"
+
         /** Tests uniquement (captures du Play Store) : écran sans publicité ni connexion à Google Play. */
         @JvmField var storeCaptureMode = false
         private val BLUE = Color.rgb(30, 99, 184)
@@ -51,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var proTitle: TextView
     private lateinit var proText: TextView
     private lateinit var buyBtn: Button
+    private lateinit var codeLink: TextView
     private lateinit var pressInput: EditText
     private lateinit var timerInput: EditText
     private lateinit var proSettings: LinearLayout
@@ -174,7 +182,9 @@ class MainActivity : Activity() {
         proSettings.addView(cycleOn, 0)
         proSettings.addView(cycleBox, 1)
         proSettings.addView(section("Autres options").apply { textSize = 15f }, 2)
-        proBox.addView(proTitle); proBox.addView(proText); proBox.addView(buyBtn); proBox.addView(proSettings)
+        codeLink = link("J'ai un code") { askAccessCode() }
+        proBox.addView(proTitle); proBox.addView(proText); proBox.addView(buyBtn); proBox.addView(codeLink)
+        proBox.addView(proSettings)
         root.addView(proBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(16) })
 
@@ -248,9 +258,39 @@ class MainActivity : Activity() {
                  "• durée d'appui réglable (appui long)\n" +
                  "• arrêt automatique après un temps choisi"
         buyBtn.visibility = if (pro) View.GONE else View.VISIBLE
+        codeLink.visibility = if (pro) View.GONE else View.VISIBLE
         buyBtn.text = billing?.price?.let { "Passer à Takbiss Pro – $it" } ?: "Passer à Takbiss Pro"
         proSettings.visibility = if (pro) View.VISIBLE else View.GONE
         adPrivacy.visibility = if (!pro && ads?.privacyOptionsRequired == true) View.VISIBLE else View.GONE
+    }
+
+    /** Fenêtre « J'ai un code » : débloque Takbiss Pro sans achat avec le code d'accès. */
+    private fun askAccessCode() {
+        val input = EditText(this).apply {
+            hint = "Code"; isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val box = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
+        AlertDialog.Builder(this)
+            .setTitle("Code d'accès Takbiss Pro")
+            .setView(box)
+            .setPositiveButton("Valider") { _, _ ->
+                if (isAccessCode(input.text.toString())) {
+                    prefs.codeUnlocked = true
+                    onProChanged()
+                    Toast.makeText(this, "Takbiss Pro débloqué", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Code incorrect", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun isAccessCode(code: String): Boolean {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("takbiss-review:${code.trim().lowercase()}".toByteArray())
+        return digest.joinToString("") { "%02x".format(it) } == ACCESS_CODE_SHA256
     }
 
     private fun buyPro() {
